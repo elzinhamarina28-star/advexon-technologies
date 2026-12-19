@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -24,6 +24,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fingerprint: string
@@ -49,17 +50,18 @@ export type Database = {
           created_at: string
           event_type: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
           provider: string
           provider_event_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_type: string
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at?: string | null
           provider: string
           provider_event_id: string
@@ -69,7 +71,7 @@ export type Database = {
           created_at?: string
           event_type?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           provider?: string
           provider_event_id?: string
@@ -84,6 +86,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -105,6 +108,7 @@ export type Database = {
           role: Database["public"]["Enums"]["company_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -129,8 +133,8 @@ export type Database = {
       }
       diagnostics: {
         Row: {
-          answers: Json
-          categories: Json
+          answers: NonNullable<Json>
+          categories: NonNullable<Json>
           classification: string
           company_id: string | null
           created_at: string
@@ -139,9 +143,10 @@ export type Database = {
           score: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          answers: Json
-          categories: Json
+          answers: NonNullable<Json>
+          categories: NonNullable<Json>
           classification: string
           company_id?: string | null
           created_at?: string
@@ -151,8 +156,8 @@ export type Database = {
           user_id: string
         }
         Update: {
-          answers?: Json
-          categories?: Json
+          answers?: NonNullable<Json>
+          categories?: NonNullable<Json>
           classification?: string
           company_id?: string | null
           created_at?: string
@@ -178,6 +183,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           plan_id?: string
@@ -205,6 +211,7 @@ export type Database = {
           user_id: string
           value: number | null
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           contact?: string | null
@@ -252,6 +259,7 @@ export type Database = {
           team_size: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_name?: string | null
           created_at?: string
@@ -290,6 +298,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           current_period_end?: string | null
           plan_id?: string | null
@@ -324,6 +333,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           created_at?: string
@@ -365,6 +375,7 @@ export type Database = {
           updated_at: string
           waba_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_enabled?: boolean
           business_hours?: string
@@ -407,6 +418,7 @@ export type Database = {
           name: string | null
           wa_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -440,6 +452,7 @@ export type Database = {
           id: string
           last_message_at: string
         }
+        ComputedFields: never
         Insert: {
           ai_paused?: boolean
           company_id: string
@@ -484,6 +497,7 @@ export type Database = {
           id: string
           sender: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           company_id: string
@@ -527,7 +541,10 @@ export type Database = {
     }
     Functions: {
       ensure_company_for: { Args: { _user: string }; Returns: string }
-      get_effective_subscription: { Args: never; Returns: Json }
+      get_effective_subscription: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       has_company_role: {
         Args: {
           _company: string
@@ -535,9 +552,12 @@ export type Database = {
         }
         Returns: boolean
       }
-      has_operational_access: { Args: never; Returns: boolean }
+      has_operational_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       is_company_member: { Args: { _company: string }; Returns: boolean }
-      my_company_id: { Args: never; Returns: string }
+      my_company_id: { Args: Record<PropertyKey, never>; Returns: string }
       process_kiwify_webhook: { Args: { command: Json }; Returns: Json }
       reserve_ai_interaction: {
         Args: { content_hash: string; request_key: string }
