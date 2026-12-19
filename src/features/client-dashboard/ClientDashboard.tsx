@@ -15,7 +15,7 @@ const agentIcons = { athena: MessageSquare, ethan: Target, 'follow-up': Repeat2 
 /** Reads the browser-local diagnostic session; returns null when incomplete or invalid. */
 function readDiagnostic(): Result | null {
   try {
-    const raw = sessionStorage.getItem('nexaop-diagnostic');
+    const raw = sessionStorage.getItem('advexon-diagnostic');
     if (!raw) return null;
     const d = JSON.parse(raw) as { answers?: Answers; finished?: boolean };
     if (!d.finished || !d.answers) return null;

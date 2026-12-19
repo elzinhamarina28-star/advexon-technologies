@@ -28,7 +28,10 @@ async function attend(client: Db, userId: string, companyId: string, conversatio
   const say = async (body: string, sender: 'ai' | 'system') => {
     await client.from('wa_messages').insert({ company_id: companyId, conversation_id: conversationId, direction: 'out', sender, body, external_id: `${sender}:${inbound.id}` });
   };
-  if (!settings.ai_enabled || conv?.ai_paused) return { replied: null, notice: silenceReason(settings, !!conv?.ai_paused, true) ?? undefined };
+  if (!settings.ai_enabled || conv?.ai_paused) {
+    const notice = silenceReason(settings, !!conv?.ai_paused, true);
+    return { replied: null, ...(notice ? { notice } : {}) };
+  }
   const quick = quickReply(inbound.body, settings);
   if (quick) {
     await say(quick, 'ai');
@@ -62,7 +65,7 @@ export const simulateInbound = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }): Promise<AttendantOutcome & { duplicate: boolean }> => {
     const client = context.supabase as Db;
     const companyId = await companyOf(client);
-    const res = await ingestInbound(client, companyId, { waId: data.waId.replace(/^\+/, ''), name: data.name, body: data.body, externalId: `sim:${data.externalId}` });
+    const res = await ingestInbound(client, companyId, { waId: data.waId.replace(/^\+/, ''), name: data.name ?? null, body: data.body, externalId: `sim:${data.externalId}` });
     if (res.duplicate) return { duplicate: true, replied: null, notice: 'Mensagem repetida ignorada.' };
     return { duplicate: false, ...(await attend(client, context.userId, companyId, res.conversationId, { id: res.messageId, body: data.body })) };
   });

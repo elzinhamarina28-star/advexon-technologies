@@ -31,7 +31,7 @@ describe('Account diagnostic continuity', () => {
   });
   it('does not load another account or anonymous answers when starting a first diagnostic', async () => {
     const finished = JSON.stringify({ step: 11, answers: Object.fromEntries(questions.map(q => [q.id, [0]])), finished: true });
-    sessionStorage.setItem('nexaop-diagnostic', finished);
+    sessionStorage.setItem('advexon-diagnostic', finished);
     sessionStorage.setItem('advexon-diagnostic:account-a', finished);
     state.user = 'account-b';
     mount();

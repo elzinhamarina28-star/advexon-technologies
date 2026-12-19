@@ -68,7 +68,7 @@ export async function receiveWhatsAppWebhook(request: Request): Promise<Response
           ?? (msg.type ? `Mensagem do tipo ${msg.type} recebida; este tipo ainda não é tratado automaticamente.` : '');
         if (!body.trim()) continue;
         try {
-          await ingestInbound(db, channel.company_id, { waId: msg.from, name: contact?.profile?.name, body, externalId: msg.id });
+          await ingestInbound(db, channel.company_id, { waId: msg.from, name: contact?.profile?.name ?? null, body, externalId: msg.id });
           processed++;
         } catch {
           // A unique external_id means duplicate Meta deliveries are safe to acknowledge.

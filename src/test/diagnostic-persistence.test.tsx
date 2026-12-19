@@ -36,7 +36,7 @@ describe('Diagnostic completion persistence', () => {
       fireEvent.click(screen.getByRole('button', { name: index === 11 ? 'Ver meu resultado' : 'Continuar' }));
     }
     await screen.findByRole('article', { name: 'Diagnóstico completo ADVEXON' });
-    expect(JSON.parse(sessionStorage.getItem('nexaop-diagnostic') ?? 'null')).toEqual({ step: 11, answers, finished: true });
+    expect(JSON.parse(sessionStorage.getItem('advexon-diagnostic') ?? 'null')).toEqual({ step: 11, answers, finished: true });
 
     view.unmount(); // Reload discards React state but retains same-tab sessionStorage.
     mountPage();
@@ -51,7 +51,7 @@ describe('Diagnostic completion persistence', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Refazer diagnóstico' }));
     await screen.findByRole('group', { name: 'Qual é o segmento do seu negócio?' });
-    await waitFor(() => expect(JSON.parse(sessionStorage.getItem('nexaop-diagnostic') ?? 'null')?.finished).not.toBe(true));
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem('advexon-diagnostic') ?? 'null')?.finished).not.toBe(true));
     expect(screen.queryByRole('article', { name: 'Diagnóstico completo ADVEXON' })).not.toBeInTheDocument();
   });
 });

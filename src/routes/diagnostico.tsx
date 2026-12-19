@@ -17,9 +17,9 @@ function ReportPage() {
   const [answers, setAnswers] = useState<Answers | null>(null);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    try { const stored = JSON.parse(sessionStorage.getItem('nexaop-diagnostic') ?? 'null'); if (stored?.finished && stored.answers && typeof stored.answers === 'object') setAnswers(stored.answers); } catch { /* Start a new diagnostic if local data is unavailable. */ }
+    try { const stored = JSON.parse(sessionStorage.getItem('advexon-diagnostic') ?? 'null'); if (stored?.finished && stored.answers && typeof stored.answers === 'object') setAnswers(stored.answers); } catch { /* Start a new diagnostic if local data is unavailable. */ }
     setLoaded(true);
   }, []);
-  const reset = () => { try { sessionStorage.removeItem('nexaop-diagnostic'); } catch { /* Local storage may be unavailable. */ } setAnswers(null); };
+  const reset = () => { try { sessionStorage.removeItem('advexon-diagnostic'); } catch { /* Local storage may be unavailable. */ } setAnswers(null); };
   return <main className="report-page">{!loaded ? <p role="status" className="container">Preparando seu diagnóstico…</p> : answers ? <ExecutiveReport answers={answers} onReset={reset}/> : <Diagnostic onFinish={setAnswers}/>}</main>;
 }

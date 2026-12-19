@@ -1,8 +1,8 @@
 # ADVEXON : Your AI Team  Identical Backup (45)
 
-NEXAOP — CRIAR UMA CÓPIA DA PÁGINA EXISTENTE E, EM SEGUIDA, CONSOLIDAR O PROJETO
+ADVEXON — CRIAR UMA CÓPIA DA PÁGINA EXISTENTE E, EM SEGUIDA, CONSOLIDAR O PROJETO
 
-IMPORTANTE: este é um projeto NOVO na conta atual. O objetivo desta primeira etapa é REPRODUZIR A ESTRUTURA E A EXPERIÊNCIA DA PÁGINA NEXAOP que já existe em outro projeto, usando o preview público abaixo como referência principal.
+IMPORTANTE: este é um projeto NOVO na conta atual. O objetivo desta primeira etapa é REPRODUZIR A ESTRUTURA E A EXPERIÊNCIA DA PÁGINA ADVEXON que já existe em outro projeto, usando o preview público abaixo como referência principal.
 
 PREVIEW DE REFERÊNCIA:
 https://id-preview--fa74d9a0-909d-470c-ad40-e155b47034ca.lovable.app/
@@ -33,7 +33,7 @@ Antes de fazer qualquer alteração de conteúdo, reproduza a estrutura da pági
 
 A prioridade é que a nova página pareça uma evolução fiel da página de referência, e NÃO uma landing page genérica criada do zero.
 
-FASE 2 — IDENTIDADE NEXAOP
+FASE 2 — IDENTIDADE ADVEXON
 Preserve/reproduza a identidade observada no preview:
 - fundo dark navy/profundo;
 - violeta;
@@ -98,12 +98,12 @@ FOLLOW-UP — Continuidade / Follow-up
 
 Não usar Lucas ou Ana.
 
-Athena e Ethan são os primeiros agentes básicos oficiais da NEXAOP.
+Athena e Ethan são os primeiros agentes básicos oficiais da ADVEXON.
 
-Os próximos agentes serão criados futuramente pela NEXAOP ou poderão receber nomes definidos pelos contratantes, conforme a arquitetura evoluir. Não invente outros nomes agora.
+Os próximos agentes serão criados futuramente pela ADVEXON ou poderão receber nomes definidos pelos contratantes, conforme a arquitetura evoluir. Não invente outros nomes agora.
 
 Visualizar:
-NEXAOP
+ADVEXON
 ↓
 Athena — Atendimento
 ↓
@@ -214,7 +214,7 @@ Separar perguntas, pesos, cálculo, classificação e recomendações da UI para
 
 8. RESULTADO
 Mostrar:
-“Seu NEXAOP Score”
+“Seu ADVEXON Score”
 Score grande.
 Classificação.
 Quatro categorias.
@@ -254,7 +254,7 @@ R$ 149,99/mês
 
 START:
 - Diagnóstico IA
-- NEXAOP Score
+- ADVEXON Score
 - IA Central básica
 - Assistência de vendas
 - 1 empresa
@@ -314,20 +314,20 @@ Mobile: cards/accordion.
 
 11. FAQ
 Adicionar:
-“Preciso entender de IA para usar a NEXAOP?”
-“Não. A NEXAOP transforma IA em ferramentas práticas. Você não precisa dominar tecnologia para começar.”
+“Preciso entender de IA para usar a ADVEXON?”
+“Não. A ADVEXON transforma IA em ferramentas práticas. Você não precisa dominar tecnologia para começar.”
 
-“A NEXAOP substitui minha equipe?”
+“A ADVEXON substitui minha equipe?”
 “Não. A proposta é trabalhar junto com sua equipe, reduzindo tarefas repetitivas e aumentando a capacidade da operação.”
 
-“A NEXAOP funciona para empresas pequenas?”
+“A ADVEXON funciona para empresas pequenas?”
 “Sim. A plataforma foi pensada para permitir que empresas com diferentes níveis de estrutura comecem pelo que realmente precisam.”
 
 “Como funciona a cobrança?”
-“A cobrança recorrente será realizada pelo checkout oficial configurado para a NEXAOP. As condições finais serão apresentadas antes da confirmação.”
+“A cobrança recorrente será realizada pelo checkout oficial configurado para a ADVEXON. As condições finais serão apresentadas antes da confirmação.”
 
 “Posso cancelar minha assinatura?”
-“Os detalhes e condições de cancelamento serão apresentados no checkout e na política comercial da NEXAOP antes da contratação.”
+“Os detalhes e condições de cancelamento serão apresentados no checkout e na política comercial da ADVEXON antes da contratação.”
 
 Não inventar políticas.
 
@@ -345,17 +345,17 @@ CTA principal:
 Todas as âncoras devem funcionar.
 
 13. FOOTER
-NEXAOP
+ADVEXON
 “Sua equipe IA em ação.”
 “Tecnologia que trabalha junto com você.”
-© 2026 NEXAOP
+© 2026 ADVEXON
 
 14. SEO
 Title:
-“NEXAOP — Sua equipe IA em ação”
+“ADVEXON — Sua equipe IA em ação”
 
 Meta description:
-“IA aplicada ao atendimento, vendas, follow-up e organização para pequenas empresas. Descubra onde sua operação pode usar IA com o Diagnóstico NEXAOP.”
+“IA aplicada ao atendimento, vendas, follow-up e organização para pequenas empresas. Descubra onde sua operação pode usar IA com o Diagnóstico ADVEXON.”
 
 Configurar lang pt-BR, Open Graph, favicon, viewport, alt text, foco e contraste.
 

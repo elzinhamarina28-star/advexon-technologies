@@ -8,7 +8,7 @@ import { askAthena } from './athena.functions';
 import { ATHENA_MAX_CHARS, ATHENA_MAX_MESSAGES } from './persona';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
-const KEY = 'nexaop-athena-session';
+const KEY = 'advexon-athena-session';
 const suggestions = ['Olá, quero saber mais sobre os serviços.', 'Quanto custa?', 'Quero falar com um atendente.'];
 
 export function AthenaPlayground() {
