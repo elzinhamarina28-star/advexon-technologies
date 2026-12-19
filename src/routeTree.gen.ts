@@ -22,6 +22,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAssinaturaRouteImport } from './routes/_authenticated/app.assinatura'
+import { Route as AuthenticatedAppAtendimentoRouteImport } from './routes/_authenticated/app.atendimento'
 import { Route as AuthenticatedAppConfiguracoesRouteImport } from './routes/_authenticated/app.configuracoes'
 import { Route as AuthenticatedAppContaRouteImport } from './routes/_authenticated/app.conta'
 import { Route as AuthenticatedAppDiagnosticoRouteImport } from './routes/_authenticated/app.diagnostico'
@@ -30,7 +31,9 @@ import { Route as AuthenticatedAppOrganizacaoRouteImport } from './routes/_authe
 import { Route as AuthenticatedAppVendasRouteImport } from './routes/_authenticated/app.vendas'
 import { Route as ApiWebhooksKiwifyRouteImport } from './routes/api/webhooks/kiwify'
 import { Route as AuthenticatedAppAgentesIdRouteImport } from './routes/_authenticated/app.agentes.$id'
+import { Route as AuthenticatedAppAtendimentoConfigurarRouteImport } from './routes/_authenticated/app.atendimento.configurar'
 import { Route as ApiPublicWebhooksKiwifyRouteImport } from './routes/api/public/webhooks/kiwify'
+import { Route as ApiPublicWebhooksWhatsappRouteImport } from './routes/api/public/webhooks/whatsapp'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -97,6 +100,12 @@ const AuthenticatedAppAssinaturaRoute =
     path: '/assinatura',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppAtendimentoRoute =
+  AuthenticatedAppAtendimentoRouteImport.update({
+    id: '/atendimento',
+    path: '/atendimento',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppConfiguracoesRoute =
   AuthenticatedAppConfiguracoesRouteImport.update({
     id: '/configuracoes',
@@ -141,11 +150,23 @@ const AuthenticatedAppAgentesIdRoute =
     path: '/agentes/$id',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppAtendimentoConfigurarRoute =
+  AuthenticatedAppAtendimentoConfigurarRouteImport.update({
+    id: '/configurar',
+    path: '/configurar',
+    getParentRoute: () => AuthenticatedAppAtendimentoRoute,
+  } as any)
 const ApiPublicWebhooksKiwifyRoute = ApiPublicWebhooksKiwifyRouteImport.update({
   id: '/api/public/webhooks/kiwify',
   path: '/api/public/webhooks/kiwify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWebhooksWhatsappRoute =
+  ApiPublicWebhooksWhatsappRouteImport.update({
+    id: '/api/public/webhooks/whatsapp',
+    path: '/api/public/webhooks/whatsapp',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -159,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/app/assinatura': typeof AuthenticatedAppAssinaturaRoute
+  '/app/atendimento': typeof AuthenticatedAppAtendimentoRouteWithChildren
   '/app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/app/conta': typeof AuthenticatedAppContaRoute
   '/app/diagnostico': typeof AuthenticatedAppDiagnosticoRoute
@@ -168,7 +190,9 @@ export interface FileRoutesByFullPath {
   '/api/webhooks/kiwify': typeof ApiWebhooksKiwifyRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/agentes/$id': typeof AuthenticatedAppAgentesIdRoute
+  '/app/atendimento/configurar': typeof AuthenticatedAppAtendimentoConfigurarRoute
   '/api/public/webhooks/kiwify': typeof ApiPublicWebhooksKiwifyRoute
+  '/api/public/webhooks/whatsapp': typeof ApiPublicWebhooksWhatsappRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -181,6 +205,7 @@ export interface FileRoutesByTo {
   '/previa': typeof PreviaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/app/assinatura': typeof AuthenticatedAppAssinaturaRoute
+  '/app/atendimento': typeof AuthenticatedAppAtendimentoRouteWithChildren
   '/app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/app/conta': typeof AuthenticatedAppContaRoute
   '/app/diagnostico': typeof AuthenticatedAppDiagnosticoRoute
@@ -190,7 +215,9 @@ export interface FileRoutesByTo {
   '/api/webhooks/kiwify': typeof ApiWebhooksKiwifyRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/agentes/$id': typeof AuthenticatedAppAgentesIdRoute
+  '/app/atendimento/configurar': typeof AuthenticatedAppAtendimentoConfigurarRoute
   '/api/public/webhooks/kiwify': typeof ApiPublicWebhooksKiwifyRoute
+  '/api/public/webhooks/whatsapp': typeof ApiPublicWebhooksWhatsappRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -206,6 +233,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/app/assinatura': typeof AuthenticatedAppAssinaturaRoute
+  '/_authenticated/app/atendimento': typeof AuthenticatedAppAtendimentoRouteWithChildren
   '/_authenticated/app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/_authenticated/app/conta': typeof AuthenticatedAppContaRoute
   '/_authenticated/app/diagnostico': typeof AuthenticatedAppDiagnosticoRoute
@@ -215,7 +243,9 @@ export interface FileRoutesById {
   '/api/webhooks/kiwify': typeof ApiWebhooksKiwifyRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/agentes/$id': typeof AuthenticatedAppAgentesIdRoute
+  '/_authenticated/app/atendimento/configurar': typeof AuthenticatedAppAtendimentoConfigurarRoute
   '/api/public/webhooks/kiwify': typeof ApiPublicWebhooksKiwifyRoute
+  '/api/public/webhooks/whatsapp': typeof ApiPublicWebhooksWhatsappRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -231,6 +261,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/app'
     | '/app/assinatura'
+    | '/app/atendimento'
     | '/app/configuracoes'
     | '/app/conta'
     | '/app/diagnostico'
@@ -240,7 +271,9 @@ export interface FileRouteTypes {
     | '/api/webhooks/kiwify'
     | '/app/'
     | '/app/agentes/$id'
+    | '/app/atendimento/configurar'
     | '/api/public/webhooks/kiwify'
+    | '/api/public/webhooks/whatsapp'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -253,6 +286,7 @@ export interface FileRouteTypes {
     | '/previa'
     | '/reset-password'
     | '/app/assinatura'
+    | '/app/atendimento'
     | '/app/configuracoes'
     | '/app/conta'
     | '/app/diagnostico'
@@ -262,7 +296,9 @@ export interface FileRouteTypes {
     | '/api/webhooks/kiwify'
     | '/app'
     | '/app/agentes/$id'
+    | '/app/atendimento/configurar'
     | '/api/public/webhooks/kiwify'
+    | '/api/public/webhooks/whatsapp'
   id:
     | '__root__'
     | '/'
@@ -277,6 +313,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/app'
     | '/_authenticated/app/assinatura'
+    | '/_authenticated/app/atendimento'
     | '/_authenticated/app/configuracoes'
     | '/_authenticated/app/conta'
     | '/_authenticated/app/diagnostico'
@@ -286,7 +323,9 @@ export interface FileRouteTypes {
     | '/api/webhooks/kiwify'
     | '/_authenticated/app/'
     | '/_authenticated/app/agentes/$id'
+    | '/_authenticated/app/atendimento/configurar'
     | '/api/public/webhooks/kiwify'
+    | '/api/public/webhooks/whatsapp'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -302,6 +341,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiWebhooksKiwifyRoute: typeof ApiWebhooksKiwifyRoute
   ApiPublicWebhooksKiwifyRoute: typeof ApiPublicWebhooksKiwifyRoute
+  ApiPublicWebhooksWhatsappRoute: typeof ApiPublicWebhooksWhatsappRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -397,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAssinaturaRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/atendimento': {
+      id: '/_authenticated/app/atendimento'
+      path: '/atendimento'
+      fullPath: '/app/atendimento'
+      preLoaderRoute: typeof AuthenticatedAppAtendimentoRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/configuracoes': {
       id: '/_authenticated/app/configuracoes'
       path: '/configuracoes'
@@ -453,6 +500,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAgentesIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/atendimento/configurar': {
+      id: '/_authenticated/app/atendimento/configurar'
+      path: '/configurar'
+      fullPath: '/app/atendimento/configurar'
+      preLoaderRoute: typeof AuthenticatedAppAtendimentoConfigurarRouteImport
+      parentRoute: typeof AuthenticatedAppAtendimentoRoute
+    }
     '/api/public/webhooks/kiwify': {
       id: '/api/public/webhooks/kiwify'
       path: '/api/public/webhooks/kiwify'
@@ -460,11 +514,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksKiwifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/webhooks/whatsapp': {
+      id: '/api/public/webhooks/whatsapp'
+      path: '/api/public/webhooks/whatsapp'
+      fullPath: '/api/public/webhooks/whatsapp'
+      preLoaderRoute: typeof ApiPublicWebhooksWhatsappRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AuthenticatedAppAtendimentoRouteChildren {
+  AuthenticatedAppAtendimentoConfigurarRoute: typeof AuthenticatedAppAtendimentoConfigurarRoute
+}
+
+const AuthenticatedAppAtendimentoRouteChildren: AuthenticatedAppAtendimentoRouteChildren =
+  {
+    AuthenticatedAppAtendimentoConfigurarRoute:
+      AuthenticatedAppAtendimentoConfigurarRoute,
+  }
+
+const AuthenticatedAppAtendimentoRouteWithChildren =
+  AuthenticatedAppAtendimentoRoute._addFileChildren(
+    AuthenticatedAppAtendimentoRouteChildren,
+  )
+
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAssinaturaRoute: typeof AuthenticatedAppAssinaturaRoute
+  AuthenticatedAppAtendimentoRoute: typeof AuthenticatedAppAtendimentoRouteWithChildren
   AuthenticatedAppConfiguracoesRoute: typeof AuthenticatedAppConfiguracoesRoute
   AuthenticatedAppContaRoute: typeof AuthenticatedAppContaRoute
   AuthenticatedAppDiagnosticoRoute: typeof AuthenticatedAppDiagnosticoRoute
@@ -477,6 +554,8 @@ interface AuthenticatedAppRouteChildren {
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAssinaturaRoute: AuthenticatedAppAssinaturaRoute,
+  AuthenticatedAppAtendimentoRoute:
+    AuthenticatedAppAtendimentoRouteWithChildren,
   AuthenticatedAppConfiguracoesRoute: AuthenticatedAppConfiguracoesRoute,
   AuthenticatedAppContaRoute: AuthenticatedAppContaRoute,
   AuthenticatedAppDiagnosticoRoute: AuthenticatedAppDiagnosticoRoute,
@@ -514,6 +593,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ApiWebhooksKiwifyRoute: ApiWebhooksKiwifyRoute,
   ApiPublicWebhooksKiwifyRoute: ApiPublicWebhooksKiwifyRoute,
+  ApiPublicWebhooksWhatsappRoute: ApiPublicWebhooksWhatsappRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
