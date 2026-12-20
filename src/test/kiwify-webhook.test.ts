@@ -1,6 +1,6 @@
 import { createHmac, webcrypto } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { handleKiwify, parseProductMap, toBillingCommand, webhookSchema } from '../features/billing/kiwify';
+import { handleKiwify, parseKiwifyDate, parseProductMap, toBillingCommand, webhookSchema } from '../features/billing/kiwify';
 
 vi.stubGlobal('crypto', webcrypto);
 
@@ -124,14 +124,22 @@ describe('Kiwify segura', () => {
     expect(process).not.toHaveBeenCalled();
   });
 
-  it.each(['waiting_payment', 'refused', 'refunded'])('não ativa compra com status %s', async order_status => {
+  it.each([
+    ['waiting_payment', 'pending'], ['refused', 'pending'], ['refunded', 'refunded'], ['chargedback', 'refunded'],
+  ])('compra aprovada com status %s não ativa: registra %s', async (order_status, status) => {
+    const process = vi.fn().mockResolvedValue({});
+    expect((await handleKiwify(request({ ...base, order_status }), config, process)).status).toBe(200);
+    expect(process).toHaveBeenCalledWith(expect.objectContaining({ status }));
+  });
+
+  it('rejeita aprovação com status de pedido desconhecido', async () => {
     const process = vi.fn();
-    expect((await handleKiwify(request({ ...base, order_status }), config, process)).status).toBe(422);
+    expect((await handleKiwify(request({ ...base, order_status: 'mystery' }), config, process)).status).toBe(422);
     expect(process).not.toHaveBeenCalled();
   });
 
-  it('não ativa sem vigência confirmada nem adivinha fuso', async () => {
-    for (const access_until of ['2020-01-01T12:00:00Z', '2099-11-01 12:00:00', undefined]) {
+  it('compra paga sem vigência utilizável vira pendência registrada, sem acesso infinito', async () => {
+    for (const access_until of ['2020-01-01T12:00:00Z', 'data-invalida', undefined]) {
       const body = {
         ...base,
         Subscription: {
@@ -141,10 +149,29 @@ describe('Kiwify segura', () => {
           next_payment_date: undefined,
         },
       };
-      const process = vi.fn();
-      expect((await handleKiwify(request(body), config, process)).status).toBe(422);
-      expect(process).not.toHaveBeenCalled();
+      const process = vi.fn().mockResolvedValue({});
+      expect((await handleKiwify(request(body), config, process)).status).toBe(200);
+      expect(process).toHaveBeenCalledWith(expect.objectContaining({
+        status: 'pending', pending_reason: 'missing_period',
+      }));
     }
+  });
+
+  it('aceita data ISO sem fuso como America/Sao_Paulo e ativa', async () => {
+    const body = {
+      ...base,
+      Subscription: {
+        ...base.Subscription,
+        customer_access: { has_access: true, active_period: true, access_until: '2099-11-01 12:00:00' },
+        next_payment: undefined,
+        next_payment_date: undefined,
+      },
+    };
+    const process = vi.fn().mockResolvedValue({});
+    expect((await handleKiwify(request(body), config, process)).status).toBe(200);
+    expect(process).toHaveBeenCalledWith(expect.objectContaining({
+      status: 'active', period_end: '2099-11-01T15:00:00.000Z',
+    }));
   });
 
   it('não libera quando o provedor diz explicitamente que o cliente não tem acesso', async () => {
@@ -209,5 +236,111 @@ describe('Kiwify segura', () => {
     expect(() => parseProductMap(JSON.stringify({
       products: { 'only-growth': 'growth' },
     }))).toThrow();
+  });
+});
+
+describe('Kiwify datas de vigência', () => {
+  it.each([
+    ['2099-11-01T12:00:00Z', '2099-11-01T12:00:00.000Z'],
+    ['2099-11-01T12:00:00-03:00', '2099-11-01T15:00:00.000Z'],
+    ['2099-11-01T12:00:00-0300', '2099-11-01T15:00:00.000Z'],
+    ['2099-11-01T12:00:00', '2099-11-01T15:00:00.000Z'],
+    ['2099-11-01 12:00', '2099-11-01T15:00:00.000Z'],
+    ['2099-11-01', '2099-11-02T02:59:59.000Z'],
+    ['01/11/2099', '2099-11-02T02:59:59.000Z'],
+    ['01/11/2099 12:00:00', '2099-11-01T15:00:00.000Z'],
+    ['01-11-2099 12:00', '2099-11-01T15:00:00.000Z'],
+  ])('interpreta %s como %s', (raw, expected) => {
+    expect(parseKiwifyDate(raw)).toBe(expected);
+  });
+
+  it.each(['31/02/2099', '2099-02-31', '2099-13-01T12:00:00Z', 'amanhã', '2099/11/01', '', '2099-11-01T25:00:00Z'])(
+    'rejeita data inválida %s sem inventar período', raw => {
+      expect(parseKiwifyDate(raw)).toBeNull();
+    });
+
+  it('usa next_payment quando access_until está vazio ou inválido', () => {
+    const value = webhookSchema.parse({
+      ...base,
+      Subscription: {
+        ...base.Subscription,
+        customer_access: { has_access: true, access_until: 'inválida' },
+        next_payment: '01/12/2099 10:00',
+      },
+    });
+    expect(toBillingCommand(value, parseProductMap(config.products))?.period_end)
+      .toBe('2099-12-01T13:00:00.000Z');
+  });
+});
+
+describe('Kiwify configuração e transporte', () => {
+  it('recusa sem token ou sem mapa, mesmo com o outro presente', async () => {
+    for (const partial of [{ token: config.token }, { products: config.products }, { token: '', products: config.products }]) {
+      const process = vi.fn();
+      expect((await handleKiwify(request(base), partial, process)).status).toBe(503);
+      expect(process).not.toHaveBeenCalled();
+    }
+  });
+
+  it('recusa mapa incompleto ou inválido sem processar', async () => {
+    for (const products of ['não-json', JSON.stringify({ products: { a: 'start' } })]) {
+      const process = vi.fn();
+      expect((await handleKiwify(request(base), { token: config.token, products }, process)).status).toBe(503);
+      expect(process).not.toHaveBeenCalled();
+    }
+  });
+
+  it('exige content-type JSON', async () => {
+    const rawBody = JSON.stringify(base);
+    const wrong = new Request(`http://localhost/api/public/webhooks/kiwify?signature=${sign(rawBody)}`, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: rawBody,
+    });
+    const process = vi.fn();
+    expect((await handleKiwify(wrong, config, process)).status).toBe(415);
+    expect(process).not.toHaveBeenCalled();
+  });
+
+  it('aceita content-type JSON com charset e assinatura em maiúsculas', async () => {
+    const rawBody = JSON.stringify(base);
+    const req = new Request(`http://localhost/api/public/webhooks/kiwify?signature=${sign(rawBody).toUpperCase()}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: rawBody,
+    });
+    const process = vi.fn().mockResolvedValue({});
+    expect((await handleKiwify(req, config, process)).status).toBe(200);
+    expect(process).toHaveBeenCalledOnce();
+  });
+
+  it('comprador sem conta: pede reentrega (503) sem confirmar ativação', async () => {
+    const process = vi.fn().mockResolvedValue({ pending_association: true, recorded: true });
+    const response = await handleKiwify(request(base), config, process);
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain('owner@example.com');
+  });
+
+  it('evento pendente sem conta não pede reentrega', async () => {
+    const process = vi.fn().mockResolvedValue({ pending_association: true, recorded: true });
+    expect((await handleKiwify(request({ ...base, webhook_event_type: 'pix_gerado', order_status: 'waiting_payment' }), config, process)).status).toBe(200);
+  });
+
+  it.each([
+    ['boleto_gerado', 'pending'], ['compra_recusada', 'pending'], ['compra_aprovada', 'active'],
+  ])('mapeia evento %s para %s sem conceder acesso indevido', (webhook_event_type, status) => {
+    const command = toBillingCommand(
+      webhookSchema.parse({ ...base, webhook_event_type }),
+      parseProductMap(config.products),
+    );
+    expect(command?.status).toBe(status);
+  });
+
+  it('aceita IDs numéricos e campos nulos opcionais do payload', () => {
+    const value = webhookSchema.parse({
+      ...base, order_id: 12345, subscription_id: null,
+      Subscription: { id: 678, status: 'qualquer', next_payment: null, customer_access: null },
+    });
+    const command = toBillingCommand(value, parseProductMap(config.products));
+    expect(command?.order_id).toBe('12345');
+    expect(command?.subscription_id).toBe('678');
+    expect(command?.status).toBe('pending');
+    expect(command?.pending_reason).toBe('missing_period');
   });
 });

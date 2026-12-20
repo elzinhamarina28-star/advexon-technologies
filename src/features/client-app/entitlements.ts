@@ -16,6 +16,34 @@ export const statusLabel: Record<string, string> = {
   canceled: 'Cancelada', expired: 'Expirada', refunded: 'Reembolsada',
 };
 
+/**
+ * Plain-language subscription state for the signed-in page. Dates come only
+ * from the backend subscription row; nothing is invented when they are absent.
+ */
+export function subscriptionStateMessage(sub: SubscriptionRow, now = new Date()): string {
+  const end = sub?.current_period_end ? new Date(sub.current_period_end) : null;
+  const endLabel = end && !Number.isNaN(end.getTime())
+    ? end.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : null;
+  switch (sub?.status) {
+    case 'active':
+      return endLabel ? `Assinatura ativa. Próxima renovação em ${endLabel}.` : 'Assinatura ativa.';
+    case 'pending':
+      return 'Pagamento pendente de confirmação. O plano só é liberado após a confirmação do pagamento — abrir o checkout não libera acesso.';
+    case 'past_due':
+      return 'Pagamento em atraso. Os recursos pagos ficam bloqueados até a regularização da cobrança.';
+    case 'canceled':
+      return end && end.getTime() > now.getTime() && endLabel
+        ? `Assinatura cancelada, sem renovação. Seu acesso continua até ${endLabel}, fim do período já pago.`
+        : 'Assinatura cancelada e período de acesso encerrado.';
+    case 'refunded':
+      return 'Assinatura reembolsada ou estornada. O acesso pago foi encerrado.';
+    case 'expired':
+      return 'Assinatura expirada. Escolha um plano para voltar a usar os recursos pagos.';
+    default:
+      return 'Sem assinatura ativa. Você usa os recursos gratuitos: diagnóstico e ADVEXON Score.';
+  }
+}
+
 export function hasPaidAccess(sub: SubscriptionRow, now = new Date()) {
   if (!sub || !sub.plan_id) return false;
   // Canceled keeps access only until the already-paid period end (never open-ended).

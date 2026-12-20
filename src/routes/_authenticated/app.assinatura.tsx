@@ -3,7 +3,9 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { plans, formatPrice } from '@/features/pricing/config';
 import { pageHead, useAccountPlanUsage, useSubscription } from '@/features/client-app/data';
-import { hasPaidAccess, interactionPercent, isAtLimit, statusLabel } from '@/features/client-app/entitlements';
+import { useQuery } from '@tanstack/react-query';
+import { hasPaidAccess, interactionPercent, isAtLimit, statusLabel, subscriptionStateMessage } from '@/features/client-app/entitlements';
+import { getBillingIntegrationStatus } from '@/features/billing/billing.functions';
 import { InternalTestPanel } from '@/features/client-app/InternalTestPanel';
 
 export const Route = createFileRoute('/_authenticated/app/assinatura')({ head: pageHead('Minha assinatura'), component: Page });
@@ -47,19 +49,23 @@ function Usage() {
 
 function Page() {
   const sub = useSubscription();
+  const billing = useQuery({ queryKey: ['billing-integration'], queryFn: () => getBillingIntegrationStatus() });
   const plan = plans.find(p => p.id === sub.data?.plan_id);
   const active = hasPaidAccess(sub.data);
+  const periodLabel = sub.data?.status === 'canceled' ? 'acesso até' : sub.data?.status === 'active' ? 'renova em' : 'período até';
   return <>
     <h1 className="section-title">Minha assinatura</h1>
     {sub.data?.internal_test && <InternalTestPanel subscription={sub.data} />}
     <article className="cd-card app-gap">
       {sub.isLoading ? <div className="cd-center"><Loader2 className="cd-spin" />Carregando…</div> : sub.isError ? <p role="alert">Erro ao carregar assinatura.</p> : <>
         <h2>Plano: {plan?.name ?? 'Nenhum'} <em className="cd-tag">{statusLabel[sub.data?.status ?? 'inactive']}</em></h2>
-        {plan ? <><p>{sub.data?.internal_test ? 'Assinatura interna de teste · sem cobrança' : `R$ ${formatPrice(plan.price)}/${plan.billingPeriod}`}{sub.data?.current_period_end && ` · renova em ${new Date(sub.data.current_period_end).toLocaleDateString('pt-BR')}`}</p>
+        {plan ? <><p>{sub.data?.internal_test ? 'Assinatura interna de teste · sem cobrança' : `R$ ${formatPrice(plan.price)}/${plan.billingPeriod}`}{sub.data?.current_period_end && ` · ${periodLabel} ${new Date(sub.data.current_period_end).toLocaleDateString('pt-BR')}`}</p>
           <ul className="cd-list app-gap">{plan.features.map(f => <li key={f}>{f}</li>)}</ul></>
           : <p className="cd-small">Você usa os recursos gratuitos: diagnóstico e ADVEXON Score.</p>}
+        <p className="cd-small app-gap" role="status">{subscriptionStateMessage(sub.data)}</p>
         <Usage />
-        {!active && <p className="cd-small app-gap">A contratação online ainda não está disponível. Quando estiver, o plano é ativado automaticamente só após a confirmação do pagamento.</p>}
+        {!active && billing.data && !billing.data.receivingConfigured && <p className="cd-small app-gap">A ativação automática após o pagamento ainda está em configuração final. Se você já pagou e o plano não ativou, fale com o suporte abaixo.</p>}
+        {!active && <p className="cd-small app-gap">Ao assinar, use no checkout o mesmo e-mail desta conta para o plano ativar automaticamente após a confirmação do pagamento.</p>}
         <Button asChild variant="nexa" className="app-gap"><Link to="/planos">Ver planos</Link></Button>
         <p className="cd-small app-gap">Suporte: <a className="nav-link" href="mailto:suporteadvexon@gmail.com">suporteadvexon@gmail.com</a></p>
       </>}

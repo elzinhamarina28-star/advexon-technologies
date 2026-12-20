@@ -6,7 +6,7 @@
 - [x] Testes, compilação e verificação das páginas públicas; sem publicação.
 
 ## Próximas fases do plano aprovado
-1. Cotas por empresa (concluídas no código, migração 0010 — ver Bloco 1 abaixo) e pagamentos Kiwify validados (pendente).
+1. Cotas por empresa (concluídas no código, migração 0010 — ver Bloco 1 abaixo) e pagamentos Kiwify preparados no código (Bloco 2 abaixo); validação com entrega real pendente de segredos/cadastro na Kiwify.
 2. Caixa de entrada e simulador de WhatsApp.
 3. Atendente Gemini com cotas e idempotência.
 4. Webhook oficial preparado e desligado até configuração.
@@ -21,12 +21,12 @@
 - [x] UI sem mudança de estilo: assinatura mostra uso/limites da empresa (interações, contatos, usuários, agentes) com avisos de limite; Vendas/Organização/Dashboard/Equipe IA por empresa; conta "Sem assinatura" preservada. Não existe fluxo de convite de membros na UI — a proteção está no banco e o uso/limite aparece em Assinatura e Equipe IA.
 - [x] Testes: 129/129 unitários, typecheck e build limpos; SQL de regressão `src/test/company-quotas.sql` (rollback) e cenários de isolamento/cota compartilhada executados em Postgres local descartável (instalação limpa 0000→0010 e upgrade com dados pré-existentes).
 - [ ] Aplicação da migração 0010 no Supabase hospedado: não verificável a partir deste ambiente; publicação do código é separada da migração do banco. Confirmar no painel/Supabase antes de declarar cotas ativas em produção.
-- [ ] Pagamentos Kiwify validados (payload real, token, IDs de produto) continuam pendentes — fora do Bloco 1.
+- [ ] Pagamentos Kiwify validados com entrega real continuam pendentes — código preparado no Bloco 2; faltam segredos, cadastro do webhook e teste real (ver docs/kiwify-webhook.md).
 - [x] Owner decisions applied: START basic AI (ATHENA, 100/mês, server-side), "Em breve" on unimplemented GROWTH/PRO items, canceled keeps access until paid period end, stale AI reservations expire after 2 min, reset form only via recovery link. 97 local tests passed in the previously recorded run; new WhatsApp tests have not yet been run in this environment.
-- [ ] Kiwify date/payload format and cancellation flow (blocked: no real payload, token or product IDs).
+- [x] Kiwify date/payload formats (ISO com/sem fuso, só-data e formatos brasileiros em America/Sao_Paulo) e fluxo de cancelamento/reembolso/atraso implementados e testados no Bloco 2; formato real ainda precisa ser confirmado com entrega de teste da Kiwify.
 - [ ] Verify PWA installation/offline on served production assets (blocked: preview offline navigation was blank; no publication authorized). Do not advertise offline functionality.
 - [ ] Honest integration availability: Sheets/Gmail/Excel/Instagram need credentials and approvals; GitHub Actions pending outside environment.
-- [ ] Finalize existing Kiwify receiving and checkout links; verify official payload/auth contract, subscription lifecycle and safe pre-signup association.
+- [x] Kiwify receiving/checkout finalized in code (Bloco 2): single public endpoint, HMAC-SHA1 signature, lifecycle and safe pre-signup association (pending record + redelivery, no ghost access). Official payload/auth contract still needs a real Kiwify test delivery.
 - [ ] Verify real database quota concurrency and billing transitions on the hosted database (company-quota logic verified locally in disposable Postgres; hosted verification still pending).
 - [ ] Verify diagnostic reuse, auth and public navigation; authenticated checks require an authorized account.
 - [ ] Validate recurring products, official payment deliveries, Gemini and production release (blocked until external configuration and critical checks).
@@ -37,3 +37,12 @@
 - [ ] Link owner's internal account (blocked until owner creates/signs into her account).
 - [ ] Live ATHENA reply via Gemini (blocked: earlier 503 "high demand"; retry later).
 - [ ] Per-client connections (Google Drive, Excel, Outlook): workspace OAuth clients must be created first.
+
+## Bloco 2 — pagamentos Kiwify (código preparado, sem credenciais reais)
+- [x] Endpoint único `POST /api/public/webhooks/kiwify`; rota duplicada `/api/webhooks/kiwify` neutralizada (404, não processa). Sem `KIWIFY_WEBHOOK_TOKEN`/`KIWIFY_PRODUCT_PLAN_MAP` completos o recebimento recusa com 503 e nada ativa; erros sem dados pessoais/segredos.
+- [x] Assinatura HMAC-SHA1 em tempo constante, corpo ≤64 KiB, content-type/JSON validados, produto desconhecido rejeitado (422), plano só pelo `Product.product_id` mapeado no servidor; clique no checkout nunca libera acesso.
+- [x] Parser de datas ISO com/sem fuso, só-data e formatos brasileiros (America/Sao_Paulo); compra paga sem vigência utilizável vira pendência registrada (`missing_period`), nunca acesso sem prazo.
+- [x] Migração 0011: lifecycle por empresa própria do comprador (ativa/atraso/cancelada até fim do período pago/reembolso e chargeback revogam inclusive após cancelamento), idempotência pedido+status, evento antigo não sobrescreve estado novo, reativação com período posterior volta a ativar, Pix/boleto/recusada não rebaixam vigente. Comprador sem conta confirmada (ou e-mail ambíguo): pendência registrada + 503 para reentrega, sem conta fantasma.
+- [x] UI Minha assinatura/Planos sem mudança de estilo: estados claros (sem assinatura, pendente, ativa, atraso, cancelada até data, reembolsada), aviso honesto quando o recebimento ainda não está configurado (boolean do servidor, sem expor segredo) e orientação de usar o mesmo e-mail da conta no checkout.
+- [x] Testes: suíte unitária completa, typecheck e build limpos; migrações 0000→0011 e cenários de lifecycle executados em Postgres local descartável; regressão SQL com rollback em `src/test/kiwify-idempotency.sql`.
+- [ ] Falta da Elza/Kiwify (código publicado ≠ webhook validado): aplicar migrações 0010/0011 no Supabase hospedado, inserir os dois secrets no ambiente, cadastrar a URL pública na Kiwify e validar entrega de teste + eventos reais. Detalhe em `docs/kiwify-webhook.md`.

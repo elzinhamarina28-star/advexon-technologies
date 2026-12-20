@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasPaidAccess } from '@/features/client-app/entitlements';
+import { hasPaidAccess, subscriptionStateMessage } from '@/features/client-app/entitlements';
 
 const now = new Date('2026-10-08T00:00:00Z');
 describe('paid access comes only from an active backend subscription', () => {
@@ -63,5 +63,18 @@ describe('account plan usage shown on the subscription page', () => {
     expect(interactionPercent(250, 1000)).toBe(25);
     expect(interactionPercent(1500, 1000)).toBe(100);
     expect(interactionPercent(10, null)).toBe(0);
+  });
+});
+
+describe('subscriptionStateMessage', () => {
+  const now = new Date('2026-12-20T12:00:00Z');
+  it('descreve cada estado sem inventar datas', () => {
+    expect(subscriptionStateMessage(null, now)).toContain('Sem assinatura ativa');
+    expect(subscriptionStateMessage({ plan_id: 'start', status: 'pending', current_period_end: null }, now)).toContain('Pagamento pendente');
+    expect(subscriptionStateMessage({ plan_id: 'growth', status: 'active', current_period_end: '2027-01-15T12:00:00Z' }, now)).toContain('15/01/2027');
+    expect(subscriptionStateMessage({ plan_id: 'growth', status: 'past_due', current_period_end: '2026-12-15T12:00:00Z' }, now)).toContain('em atraso');
+    expect(subscriptionStateMessage({ plan_id: 'pro', status: 'canceled', current_period_end: '2027-01-15T12:00:00Z' }, now)).toContain('continua até 15/01/2027');
+    expect(subscriptionStateMessage({ plan_id: 'pro', status: 'canceled', current_period_end: '2026-12-01T12:00:00Z' }, now)).toContain('encerrado');
+    expect(subscriptionStateMessage({ plan_id: 'pro', status: 'refunded', current_period_end: '2027-01-15T12:00:00Z' }, now)).toContain('reembolsada');
   });
 });

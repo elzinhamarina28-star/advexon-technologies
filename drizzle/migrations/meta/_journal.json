@@ -78,6 +78,13 @@
       "when": 1797796807385,
       "tag": "0010_company_quotas",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797797183935,
+      "tag": "0011_kiwify_lifecycle_hardening",
+      "breakpoints": true
     }
   ]
 }
