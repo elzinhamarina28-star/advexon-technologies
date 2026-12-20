@@ -46,7 +46,7 @@ export function AthenaPlayground() {
     <section className="container athena-shell" aria-label="Playground ATHENA">
       <div className="athena-head">
         <div className="agent-icon"><MessageSquare size={22}/></div>
-        <div><h1>ATHENA — Atendimento IA</h1><p><span className="status-dot"/>Playground · conversa real com IA</p></div>
+        <div><h1>ATHENA — Atendimento IA</h1><p><span className="status-dot"/>Playground · atendimento com IA</p></div>
         <Button variant="ghost" onClick={reset} disabled={loading} className="athena-reset"><RotateCcw/>Nova conversa</Button>
       </div>
       <div className="athena-log" aria-live="polite">

@@ -9,5 +9,5 @@ export const integrations = {
   gmail: { enabled: false, note: 'Planejado para GROWTH e PRO. Falta autorização Google para o Gmail e validação da integração.' },
   excel: { enabled: false, note: 'Planejado para PRO. Falta autorização Microsoft e validação de acesso aos arquivos.' },
   instagram: { enabled: false, note: 'Planejado para PRO. Falta conta profissional Meta, permissões e aprovação da integração.' },
-  ai: { enabled: true, note: 'Gemini API via servidor (GEMINI_API_KEY).' },
+  ai: { enabled: false, note: 'Gemini API via servidor (GEMINI_API_KEY). O estado real é confirmado pelo servidor; sem a chave, os agentes avisam que a IA ainda não está configurada e não consomem cota.' },
 } satisfies Record<string, IntegrationStatus>;

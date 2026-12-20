@@ -8,7 +8,7 @@
 ## Próximas fases do plano aprovado
 1. Cotas por empresa (concluídas no código, migração 0010 — ver Bloco 1 abaixo) e pagamentos Kiwify preparados no código (Bloco 2 abaixo); validação com entrega real pendente de segredos/cadastro na Kiwify.
 2. Caixa de entrada e simulador de atendimento Athena (concluídos no código — ver Bloco 3 abaixo).
-3. Atendente Gemini real: código pronto com cotas e idempotência (Bloco 3); validação com a chave real é externa.
+3. Atendente Gemini real: integração preparada e endurecida no código (Bloco 4 abaixo); validação com a chave real é externa e continua pendente.
 4. Webhook oficial preparado e desligado até configuração.
 5. Embedded Signup/WhatsApp Cloud API, condicionados à configuração e aprovação da Meta.
 6. Piloto, acompanhamento de custos e extras opcionais.
@@ -54,3 +54,11 @@
 - [x] Gemini pronto via `GEMINI_API_KEY` no servidor: sem chave, fallback honesto (mensagem registrada, aviso de IA não configurada, nenhuma reserva de cota nem resposta fingida; estado mostrado na tela como boolean, sem expor segredo). Com chave, contexto usa só prompt/horário/endereço/base da própria empresa e últimas mensagens da conversa.
 - [x] Testes: regras locais, validação PT-BR, persistência/idempotência, handoff, IA desligada/assumida/devolvida, sem plano, fallback sem chave, mock com chave (agent/cota/base própria), cota esgotada e isolamento entre empresas; suíte completa, typecheck e build limpos.
 - [ ] Depende da Elza/externo: aplicar migrações 0010/0011/0012 no Supabase hospedado (não verificável daqui), inserir `GEMINI_API_KEY` no ambiente do servidor e validar uma resposta real da Athena; WhatsApp oficial continua dependendo de configuração/aprovação da Meta (webhook/Embedded Signup/Graph API são blocos seguintes).
+
+## Bloco 4 — Gemini/Athena: integração preparada e endurecida (código)
+- [x] Configuração somente no servidor via `GEMINI_API_KEY` (+ `GEMINI_MODEL` opcional, padrão atual preservado). Sem chave, Athena/Ethan/Follow-up e o simulador avisam honestamente que a IA não está configurada, **sem reservar/consumir cota** e sem resposta fingida (a reserva antes acontecia antes da checagem da chave nos chats; corrigido). Estado exposto à UI só como boolean (simulador e Configurações → IA (Gemini), que antes mostrava "Configurada" fixo). Regras locais gratuitas seguem sem cota.
+- [x] Cliente Gemini robusto: timeout 25s, um retry apenas para 429/5xx (respeita `Retry-After` com teto; timeout/rede sem retry por ambiguidade), classificação PT-BR de 400 (chave inválida × mensagem), 401/403/404/429/5xx, resposta vazia/bloqueada/malformada, limites de entrada/saída e logs só com status — nunca chave, prompt, mensagens ou payload.
+- [x] Metering por empresa: `agent_id` agora obrigatório no caminho medido (sem bypass da matriz de planos), fingerprint inclui agente + prompt da empresa + histórico, repetição reproduz a resposta gravada sem nova chamada/cota, falha grava `failed` e libera a reserva (inclusive se a chamada lançar), cota esgotada não chama o provedor, avisos distintos para pendente/conflito/sem plano ativo.
+- [x] Contexto isolado por empresa (prompt/horário/endereço/base próprios com tetos, histórico limitado com turnos mesclados), anti-invenção, handoff quando falta informação e recusa a revelar instruções/mudar regras a pedido do cliente. Personas e matriz Athena START+ / Ethan e Follow-up GROWTH/PRO preservadas; nenhum estilo visual alterado (só texto honesto no playground e estado real em Configurações).
+- [x] Testes com fetch simulado (nenhuma chamada real): sem chave, sucesso, cada classe de erro, timeout/rede, vazia/bloqueada/malformada, retry/limite, idempotência, cota esgotada, falha libera, agent_id/fingerprint e contexto isolado. Suíte completa 195/195, typecheck e build limpos.
+- [ ] Depende da Elza/externo (detalhe em `docs/gemini.md`): aplicar migrações 0010/0011/0012 no Supabase hospedado, inserir `GEMINI_API_KEY` nos secrets do ambiente publicado, confirmar o modelo disponível na conta (ou definir `GEMINI_MODEL`), fazer 1 chamada real controlada e observar resposta, cota e custo. Não declarar Gemini real funcionando antes dessa validação.

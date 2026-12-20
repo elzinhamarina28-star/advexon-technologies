@@ -25,7 +25,7 @@
 - Public diagnostic results stay browser-local; authenticated diagnostic views read and save owner-scoped database answers and use per-user draft storage, never a shared anonymous draft as another account's result.
 - Express brand presentation through semantic CSS tokens and shared Button variants for consistent theming.
 - Render all brand applications through shared Brand asset pointers; compact applications and browser icons use the same emblem, while full applications use the complete logo. Keep provisional recreation replaceable through these pointers without changing presentation or data identifiers.
-- Athena playground lives at /athena; model calls go through a server function to the Gemini API (GEMINI_API_KEY) so the provider key stays server-side, and chat history is sessionStorage-only.
+- Athena playground lives at /athena; model calls go through a server function to the Gemini API (GEMINI_API_KEY, optional GEMINI_MODEL) so the provider key stays server-side, and chat history is sessionStorage-only. Without a key every AI surface must fail honestly before any quota reservation; retries happen only inside the provider client (429/5xx) so metering is never duplicated. See docs/gemini.md.
 - The client dashboard (/painel) derives its score only from the browser-local diagnostic session and shows labeled demo data otherwise; no persistence until auth/database exist.
 
 - Build executive diagnostic analysis in a browser-safe module separate from score and UI; preserve score arithmetic and preview rendering, and distinguish missing evidence from scored unknown options.

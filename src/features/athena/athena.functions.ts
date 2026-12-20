@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
-import { ATHENA_MAX_CHARS, ATHENA_MAX_MESSAGES, ATHENA_MODEL, ATHENA_SYSTEM_PROMPT } from './persona';
+import { ATHENA_MAX_CHARS, ATHENA_MAX_MESSAGES, ATHENA_SYSTEM_PROMPT } from './persona';
 import { type AgentReply } from '../shared/gemini';
 import { meteredGemini } from '../shared/metered-gemini';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
@@ -20,5 +20,5 @@ export const askAthena = createServerFn({ method: 'POST' })
     const { data: sub, error } = await context.supabase.rpc('get_effective_subscription');
     if (error) return { ok: false, error: 'Não foi possível verificar sua assinatura.' };
     if (!canUseAgent(parseSubscription(sub), 'athena')) return { ok: false, error: 'ATHENA está disponível nos planos START, GROWTH e PRO com acesso ativo.' };
-    return meteredGemini(context.supabase, context.userId, data.requestId, 'A ATHENA', ATHENA_SYSTEM_PROMPT, data.messages, ATHENA_MODEL, 'athena');
+    return meteredGemini(context.supabase, context.userId, data.requestId, 'A ATHENA', ATHENA_SYSTEM_PROMPT, data.messages, undefined, 'athena');
   });

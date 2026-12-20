@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { integrations } from '@/features/shared/integrations';
+import { getGeminiStatus } from '@/features/shared/gemini.functions';
 import { pageHead, requireUserId, useProfile } from '@/features/client-app/data';
 
 export const Route = createFileRoute('/_authenticated/app/configuracoes')({ head: pageHead('Configurações'), component: Page });
@@ -11,6 +12,7 @@ const labels: Record<string, string> = { auth: 'Contas', database: 'Dados', chec
 
 function Page() {
   const profile = useProfile(); const qc = useQueryClient(); const [msg, setMsg] = useState('');
+  const ai = useQuery({ queryKey: ['gemini-status'], queryFn: () => getGeminiStatus() });
   async function toggle(value: boolean) {
     const id = await requireUserId();
     const { error } = await supabase.from('profiles').update({ email_notifications: value }).eq('id', id);
@@ -33,7 +35,7 @@ function Page() {
       </div>
       <div className="cd-card">
         <h2>Integrações</h2>
-        <ul className="cd-list">{Object.entries(integrations).filter(([k]) => k !== 'auth' && k !== 'database').map(([k, v]) => <li key={k}><span><b>{labels[k] ?? k}</b><p className="cd-small">{v.note}</p></span><em className="cd-tag">{v.enabled ? 'Configurada' : 'Não conectada'}</em></li>)}</ul>
+        <ul className="cd-list">{Object.entries(integrations).filter(([k]) => k !== 'auth' && k !== 'database').map(([k, v]) => { const enabled = k === 'ai' ? !!ai.data?.configured : v.enabled; return <li key={k}><span><b>{labels[k] ?? k}</b><p className="cd-small">{v.note}</p></span><em className="cd-tag">{enabled ? 'Configurada' : 'Não conectada'}</em></li>; })}</ul>
       </div>
     </div>
   </>;

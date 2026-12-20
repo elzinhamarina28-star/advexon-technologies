@@ -1,4 +1,4 @@
-export const ATHENA_MODEL = 'gemini-3.7-flash';
+// Model selection is centralized in shared/gemini.ts (GEMINI_MODEL env, preserved default).
 export const ATHENA_MAX_MESSAGES = 30;
 export const ATHENA_MAX_CHARS = 2000;
 
