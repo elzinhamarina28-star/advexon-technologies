@@ -29,3 +29,4 @@
 - The client dashboard (/painel) derives its score only from the browser-local diagnostic session and shows labeled demo data otherwise; no persistence until auth/database exist.
 
 - Build executive diagnostic analysis in a browser-safe module separate from score and UI; preserve score arithmetic and preview rendering, and distinguish missing evidence from scored unknown options.
+- Official WhatsApp (webhook + Embedded Signup + Graph API sender) is prepared in code but disabled without Meta configuration/approval: server-only secrets, per-company encrypted tokens unreadable by authenticated, GROWTH/PRO entitlement for the official channel (simulator stays START+), 24h window respected and honest sem_envio/falhou states instead of faked delivery. See docs/whatsapp-integration.md.

@@ -80,9 +80,9 @@ function Inbox() {
       if (!selectedId) throw new Error('Selecione uma conversa.');
       return sendHumanReply({ data: { conversationId: selectedId, body: humanReply } });
     },
-    onSuccess: () => {
+    onSuccess: result => {
       setHumanReply('');
-      setNotice('Resposta registrada no simulador. Ela ainda não foi enviada pelo WhatsApp real.');
+      setNotice(result.notice);
       qc.invalidateQueries({ queryKey: ['wa-messages', selectedId] });
       qc.invalidateQueries({ queryKey: ['wa-conversations'] });
     },
@@ -107,8 +107,8 @@ function Inbox() {
       <Button variant="outline" asChild><a href="/app/atendimento/configurar"><Settings2 size={16}/> Configurar</a></Button>
     </div>
     <div className="cd-card app-gap">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2"><MessageCircle size={18}/> Canal WhatsApp</h2><span className="cd-tag">{channel.data?.status === 'ativo' ? 'Ativo' : channel.data?.status === 'pendente' ? 'Pendente' : 'Simulador'}</span></div>
-      <p className="cd-small">{channel.data?.status === 'ativo' ? `Número conectado: ${channel.data.display_phone ?? 'configurado'}` : 'Simulação: nenhuma mensagem é enviada ou recebida pelo WhatsApp real. A conexão oficial será habilitada depois da verificação e aprovação da Meta.'}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2"><MessageCircle size={18}/> Canal WhatsApp</h2><span className="cd-tag">{{ ativo: 'Ativo', pendente: 'Pendente', erro: 'Erro na conexão', desconectado: 'Desconectado' }[channel.data?.status ?? ''] ?? 'Simulador'}</span></div>
+      <p className="cd-small">{channel.data?.status === 'ativo' ? `Número conectado: ${channel.data.display_phone ?? 'configurado'}. Mensagens reais e do simulador aparecem nesta caixa.` : 'Simulação: nenhuma mensagem é enviada ou recebida pelo WhatsApp real. Conecte o número em Configurar depois da verificação e aprovação da Meta.'}</p>
       {channel.data && !channel.data.ai_enabled && <p className="cd-small" role="status">IA desligada nas configurações: a Athena não responde às mensagens simuladas.</p>}
       {status.data && !status.data.hasAthena && <p className="cd-small" role="status">Sua empresa não tem a Athena ativa no plano atual (START, GROWTH ou PRO). As mensagens simuladas ficam registradas, sem resposta automática.</p>}
       {status.data?.hasAthena && !status.data.aiConfigured && <p className="cd-small" role="status">A IA real ainda não está configurada no servidor. No simulador, a Athena responde automaticamente apenas horário, endereço e encaminhamento para humano, com os dados cadastrados em Configurar.</p>}

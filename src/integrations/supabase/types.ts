@@ -427,7 +427,12 @@ export type Database = {
       }
       wa_channels: {
         Row: {
+          access_token_ciphertext: string | null
           ai_enabled: boolean
+          connected_at: string | null
+          connection_error: string | null
+          disconnected_at: string | null
+          token_expires_at: string | null
           business_address: string
           business_hours: string
           company_id: string
@@ -442,7 +447,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_token_ciphertext?: string | null
           ai_enabled?: boolean
+          connected_at?: string | null
+          connection_error?: string | null
+          disconnected_at?: string | null
+          token_expires_at?: string | null
           business_address?: string
           business_hours?: string
           company_id: string
@@ -456,7 +466,12 @@ export type Database = {
           waba_id?: string | null
         }
         Update: {
+          access_token_ciphertext?: string | null
           ai_enabled?: boolean
+          connected_at?: string | null
+          connection_error?: string | null
+          disconnected_at?: string | null
+          token_expires_at?: string | null
           business_address?: string
           business_hours?: string
           company_id?: string
@@ -519,6 +534,7 @@ export type Database = {
           contact_id: string
           created_at: string
           id: string
+          last_inbound_at: string | null
           last_message_at: string
         }
         ComputedFields: never
@@ -528,6 +544,7 @@ export type Database = {
           contact_id: string
           created_at?: string
           id?: string
+          last_inbound_at?: string | null
           last_message_at?: string
         }
         Update: {
@@ -536,6 +553,7 @@ export type Database = {
           contact_id?: string
           created_at?: string
           id?: string
+          last_inbound_at?: string | null
           last_message_at?: string
         }
         Relationships: [
@@ -561,6 +579,10 @@ export type Database = {
           company_id: string
           conversation_id: string
           created_at: string
+          delivery_error: string | null
+          delivery_status: string | null
+          delivery_updated_at: string | null
+          provider_message_id: string | null
           direction: string
           external_id: string | null
           id: string
@@ -572,6 +594,10 @@ export type Database = {
           company_id: string
           conversation_id: string
           created_at?: string
+          delivery_error?: string | null
+          delivery_status?: string | null
+          delivery_updated_at?: string | null
+          provider_message_id?: string | null
           direction: string
           external_id?: string | null
           id?: string
@@ -582,6 +608,10 @@ export type Database = {
           company_id?: string
           conversation_id?: string
           created_at?: string
+          delivery_error?: string | null
+          delivery_status?: string | null
+          delivery_updated_at?: string | null
+          provider_message_id?: string | null
           direction?: string
           external_id?: string | null
           id?: string
@@ -609,6 +639,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      company_whatsapp_access: { Args: { _company: string }; Returns: Json }
       ensure_company_for: { Args: { _user: string }; Returns: string }
       get_account_plan_usage: {
         Args: Record<PropertyKey, never>
@@ -638,6 +669,10 @@ export type Database = {
           content_hash: string
           request_key: string
         }
+        Returns: Json
+      }
+      reserve_whatsapp_ai_interaction: {
+        Args: { _company: string; request_key: string; content_hash: string }
         Returns: Json
       }
       set_internal_test_plan: { Args: { selected_plan: string }; Returns: Json }

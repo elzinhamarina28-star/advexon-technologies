@@ -46,10 +46,15 @@ export function quickReply(body: string, ch: ChannelSettings): string | null {
 export function wantsHuman(body: string) { return /\b(atendente|humano|pessoa|falar com alguem)\b/.test(norm(body)); }
 
 /** Why Athena must stay silent, or null when she may answer. The simulator is the Athena agent (START/GROWTH/PRO). */
-export function silenceReason(ch: ChannelSettings, aiPaused: boolean, hasAthena: boolean): string | null {
+export function silenceReason(
+  ch: ChannelSettings, aiPaused: boolean, hasAccess: boolean,
+  channel: 'simulator' | 'official' = 'simulator',
+): string | null {
   if (!ch.ai_enabled) return 'IA desligada nas configurações do atendimento.';
   if (aiPaused) return 'Conversa assumida por uma pessoa da equipe; a Athena não responde nesta conversa.';
-  if (!hasAthena) return 'A Athena está disponível nos planos START, GROWTH e PRO com acesso ativo. Sem assinatura ativa, a mensagem fica registrada, mas não há resposta automática.';
+  if (!hasAccess) return channel === 'official'
+    ? 'O atendimento automático no WhatsApp oficial está disponível nos planos GROWTH e PRO com acesso ativo. A mensagem fica registrada na caixa de entrada, sem resposta automática.'
+    : 'A Athena está disponível nos planos START, GROWTH e PRO com acesso ativo. Sem assinatura ativa, a mensagem fica registrada, mas não há resposta automática.';
   return null;
 }
 
@@ -95,3 +100,31 @@ export const conversationAiSchema = z.object({
   conversationId: z.string().uuid('Conversa inválida.'),
   paused: z.boolean(),
 });
+
+// Embedded Signup completion: the browser sends only the short-lived code,
+// the asset ids from Meta's session event and the owner's 2-step PIN (used
+// once to register the number, never stored). No secret ever reaches it.
+const metaId = z.string().trim().regex(/^\d{5,32}$/, 'Identificador da Meta inválido.');
+export const completeConnectionSchema = z.object({
+  code: z.string().trim().min(10, 'Código de conexão ausente. Tente conectar novamente.').max(2000),
+  wabaId: metaId,
+  phoneNumberId: metaId,
+  pin: z.string().trim().regex(/^\d{6}$/, 'Informe o PIN de verificação em duas etapas com 6 dígitos.'),
+});
+export type CompleteConnectionInput = z.infer<typeof completeConnectionSchema>;
+
+/** Extracts waba/phone ids from a WA_EMBEDDED_SIGNUP session-info message. */
+export function parseEmbeddedSignupSession(data: unknown): { wabaId: string; phoneNumberId: string } | null {
+  if (!data || typeof data !== 'object') return null;
+  const root = data as Record<string, unknown>;
+  if (root['type'] !== 'WA_EMBEDDED_SIGNUP') return null;
+  const event = typeof root['event'] === 'string' ? root['event'] : '';
+  if (!event.startsWith('FINISH')) return null;
+  const inner = (root['data'] ?? {}) as Record<string, unknown>;
+  const messagingIds = Array.isArray(inner['messaging_account_ids']) ? inner['messaging_account_ids'] : [];
+  const wabaId = typeof inner['waba_id'] === 'string' ? inner['waba_id']
+    : typeof messagingIds[0] === 'string' ? messagingIds[0] : null;
+  const phoneNumberId = typeof inner['phone_number_id'] === 'string' ? inner['phone_number_id'] : null;
+  if (!wabaId || !phoneNumberId || !/^\d{5,32}$/.test(wabaId) || !/^\d{5,32}$/.test(phoneNumberId)) return null;
+  return { wabaId, phoneNumberId };
+}
