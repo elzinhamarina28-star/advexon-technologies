@@ -1,36 +1,66 @@
-// Browser-safe, provider-free rules for the WhatsApp attendant (unit tested).
-export type ChannelSettings = { ai_enabled: boolean; prompt: string; business_hours: string; handoff_message: string };
+// Browser-safe, provider-free rules for the Athena attendant simulator (unit tested).
+import { z } from 'zod';
+
+export type ChannelSettings = {
+  ai_enabled: boolean;
+  prompt: string;
+  business_hours: string;
+  business_address: string;
+  knowledge_base: string;
+  handoff_message: string;
+};
 export type StoredMessage = { direction: 'in' | 'out'; sender: 'contact' | 'ai' | 'human' | 'system'; body: string };
 
-export const DEFAULT_CHANNEL: ChannelSettings = { ai_enabled: true, prompt: '', business_hours: '', handoff_message: 'Vou chamar uma pessoa da equipe para continuar seu atendimento.' };
+export const DEFAULT_CHANNEL: ChannelSettings = {
+  ai_enabled: true, prompt: '', business_hours: '', business_address: '', knowledge_base: '',
+  handoff_message: 'Vou chamar uma pessoa da equipe para continuar seu atendimento.',
+};
 export const CONTEXT_MESSAGES = 10;
+export const MAX_PROMPT_CHARS = 3000;
+export const MAX_KNOWLEDGE_CHARS = 8000;
+
+/** Fills defaults for rows saved before newer settings columns existed. */
+export function normalizeChannel(row: Partial<ChannelSettings> | null | undefined): ChannelSettings {
+  if (!row) return { ...DEFAULT_CHANNEL };
+  return {
+    ai_enabled: row.ai_enabled ?? DEFAULT_CHANNEL.ai_enabled,
+    prompt: row.prompt ?? '',
+    business_hours: row.business_hours ?? '',
+    business_address: row.business_address ?? '',
+    knowledge_base: row.knowledge_base ?? '',
+    handoff_message: row.handoff_message?.trim() ? row.handoff_message : DEFAULT_CHANNEL.handoff_message,
+  };
+}
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** Answers obvious questions without spending an AI interaction. */
+/** Answers obvious questions from registered company data only, without spending an AI interaction. */
 export function quickReply(body: string, ch: ChannelSettings): string | null {
   const t = norm(body);
+  if (wantsHuman(body)) return ch.handoff_message;
   if (ch.business_hours.trim() && /\b(horario|funcionamento|abre|fecha|aberto)\b/.test(t)) return `Nosso horário de atendimento: ${ch.business_hours.trim()}`;
-  if (/\b(atendente|humano|pessoa|falar com alguem)\b/.test(t)) return ch.handoff_message;
+  if (ch.business_address.trim() && /\b(endereco|onde fica|localizacao|como chegar)\b/.test(t)) return `Nosso endereço: ${ch.business_address.trim()}`;
   return null;
 }
 
 export function wantsHuman(body: string) { return /\b(atendente|humano|pessoa|falar com alguem)\b/.test(norm(body)); }
 
-/** Why the AI must stay silent, or null when it may answer. */
-export function silenceReason(ch: ChannelSettings, aiPaused: boolean, hasPlan: boolean): string | null {
-  if (!ch.ai_enabled) return 'IA desligada nas configurações.';
-  if (aiPaused) return 'Conversa assumida por uma pessoa da equipe.';
-  if (!hasPlan) return 'O atendente de IA está disponível nos planos GROWTH e PRO com acesso ativo.';
+/** Why Athena must stay silent, or null when she may answer. The simulator is the Athena agent (START/GROWTH/PRO). */
+export function silenceReason(ch: ChannelSettings, aiPaused: boolean, hasAthena: boolean): string | null {
+  if (!ch.ai_enabled) return 'IA desligada nas configurações do atendimento.';
+  if (aiPaused) return 'Conversa assumida por uma pessoa da equipe; a Athena não responde nesta conversa.';
+  if (!hasAthena) return 'A Athena está disponível nos planos START, GROWTH e PRO com acesso ativo. Sem assinatura ativa, a mensagem fica registrada, mas não há resposta automática.';
   return null;
 }
 
 export function buildSystemPrompt(companyName: string, ch: ChannelSettings) {
   return [
-    `Você é o atendente virtual de WhatsApp da empresa "${companyName}". Responda em português do Brasil, com cordialidade, em no máximo 3 frases curtas.`,
-    'Nunca invente preços, prazos, estoque ou políticas que não estejam nas instruções. Se não souber, diga que vai encaminhar para a equipe.',
+    `Você é a Athena, atendente virtual de WhatsApp da empresa "${companyName}". Responda em português do Brasil, com cordialidade, em no máximo 3 frases curtas.`,
+    'Use somente as informações cadastradas abaixo. Nunca invente preços, prazos, estoque, endereço, horário ou políticas. Se não souber, diga que vai encaminhar para a equipe.',
     ch.business_hours.trim() ? `Horário de atendimento: ${ch.business_hours.trim()}.` : '',
-    ch.prompt.trim() ? `Instruções da empresa:\n${ch.prompt.trim().slice(0, 3000)}` : '',
+    ch.business_address.trim() ? `Endereço: ${ch.business_address.trim()}.` : '',
+    ch.prompt.trim() ? `Instruções da empresa:\n${ch.prompt.trim().slice(0, MAX_PROMPT_CHARS)}` : '',
+    ch.knowledge_base.trim() ? `Base de conhecimento da empresa:\n${ch.knowledge_base.trim().slice(0, MAX_KNOWLEDGE_CHARS)}` : '',
   ].filter(Boolean).join('\n');
 }
 
@@ -41,3 +71,19 @@ export function buildContext(history: StoredMessage[]) {
   while (turns.length && turns[0]!.role !== 'user') turns.shift();
   return turns;
 }
+
+// Input validation shared by the server functions (PT-BR messages, hard limits).
+export const simulateSchema = z.object({
+  waId: z.string().trim().regex(/^\+?\d{8,15}$/, 'Informe um número válido, com 8 a 15 dígitos (somente números, com DDD).'),
+  name: z.string().trim().max(80, 'O nome pode ter no máximo 80 caracteres.').optional(),
+  body: z.string().trim().min(1, 'Escreva a mensagem simulada.').max(2000, 'A mensagem pode ter no máximo 2.000 caracteres.'),
+  externalId: z.string().trim().min(1, 'Identificador da mensagem ausente.').max(120, 'Identificador da mensagem muito longo.'),
+});
+export const humanReplySchema = z.object({
+  conversationId: z.string().uuid('Conversa inválida.'),
+  body: z.string().trim().min(1, 'Escreva a resposta da equipe.').max(2000, 'A resposta pode ter no máximo 2.000 caracteres.'),
+});
+export const conversationAiSchema = z.object({
+  conversationId: z.string().uuid('Conversa inválida.'),
+  paused: z.boolean(),
+});

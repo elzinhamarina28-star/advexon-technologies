@@ -428,10 +428,12 @@ export type Database = {
       wa_channels: {
         Row: {
           ai_enabled: boolean
+          business_address: string
           business_hours: string
           company_id: string
           display_phone: string | null
           handoff_message: string
+          knowledge_base: string
           phone_number_id: string | null
           prompt: string
           status: string
@@ -441,10 +443,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ai_enabled?: boolean
+          business_address?: string
           business_hours?: string
           company_id: string
           display_phone?: string | null
           handoff_message?: string
+          knowledge_base?: string
           phone_number_id?: string | null
           prompt?: string
           status?: string
@@ -453,10 +457,12 @@ export type Database = {
         }
         Update: {
           ai_enabled?: boolean
+          business_address?: string
           business_hours?: string
           company_id?: string
           display_phone?: string | null
           handoff_message?: string
+          knowledge_base?: string
           phone_number_id?: string | null
           prompt?: string
           status?: string

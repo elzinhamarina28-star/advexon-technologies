@@ -2,13 +2,18 @@
 const GEMINI_KEY_NAMES = ['GEMINI_API_KEY'] as const;
 export const GEMINI_MODEL = 'gemini-3.7-flash';
 
+/** True when a provider key exists on the server. Never exposes the key itself. */
+export function geminiConfigured(): boolean {
+  return GEMINI_KEY_NAMES.some(n => !!process.env[n]?.trim());
+}
+
 export type ChatMsg = { role: 'user' | 'assistant'; content: string };
 export type AgentReply = { ok: true; reply: string } | { ok: false; error: string };
 
 export async function callGemini(name: string, systemPrompt: string, messages: ChatMsg[], model = GEMINI_MODEL): Promise<AgentReply> {
   const noAccess = `${name} está sem acesso ao serviço de IA no momento.`;
   const keys = GEMINI_KEY_NAMES.map(n => process.env[n]).filter((k): k is string => !!k);
-  if (!keys.length) return { ok: false, error: `${name} ainda não está configurado(a). A chave de acesso precisa ser adicionada.` };
+  if (!keys.length) return { ok: false, error: `${name}: o serviço de IA ainda não está configurado no servidor.` };
   let last: AgentReply = { ok: false, error: noAccess };
   for (const apiKey of keys) {
     try {

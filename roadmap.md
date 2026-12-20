@@ -7,13 +7,13 @@
 
 ## Próximas fases do plano aprovado
 1. Cotas por empresa (concluídas no código, migração 0010 — ver Bloco 1 abaixo) e pagamentos Kiwify preparados no código (Bloco 2 abaixo); validação com entrega real pendente de segredos/cadastro na Kiwify.
-2. Caixa de entrada e simulador de WhatsApp.
-3. Atendente Gemini com cotas e idempotência.
+2. Caixa de entrada e simulador de atendimento Athena (concluídos no código — ver Bloco 3 abaixo).
+3. Atendente Gemini real: código pronto com cotas e idempotência (Bloco 3); validação com a chave real é externa.
 4. Webhook oficial preparado e desligado até configuração.
 5. Embedded Signup/WhatsApp Cloud API, condicionados à configuração e aprovação da Meta.
 6. Piloto, acompanhamento de custos e extras opcionais.
 
-- [ ] Multiempresa + atendente WhatsApp (plano aprovado 24/10): migração 0007 (empresas/membros/inbox), caixa de entrada e simulador já existem em main. Cotas por empresa implementadas no Bloco 1 (migração 0010). A resposta IA pelo webhook oficial, Embedded Signup e envio Graph API permanecem por implementar e dependem também da configuração/aprovação Meta.
+- [ ] Multiempresa + atendente WhatsApp (plano aprovado 24/10): migração 0007 (empresas/membros/inbox), caixa de entrada e simulador completos no Bloco 3 (migração 0012). Cotas por empresa implementadas no Bloco 1 (migração 0010). A resposta IA pelo webhook oficial, Embedded Signup e envio Graph API permanecem por implementar e dependem também da configuração/aprovação Meta.
 
 ## Bloco 1 — cotas por empresa (código)
 - [x] Migração 0010: `subscriptions.company_id` e `ai_requests.company_id/agent_id` com backfill (assinatura pessoal → empresa própria do comprador; uso/registros → empresa ativa), FKs, índices, RLS por empresa em oportunidades/tarefas/assinatura e locks de concorrência por empresa.
@@ -46,3 +46,11 @@
 - [x] UI Minha assinatura/Planos sem mudança de estilo: estados claros (sem assinatura, pendente, ativa, atraso, cancelada até data, reembolsada), aviso honesto quando o recebimento ainda não está configurado (boolean do servidor, sem expor segredo) e orientação de usar o mesmo e-mail da conta no checkout.
 - [x] Testes: suíte unitária completa, typecheck e build limpos; migrações 0000→0011 e cenários de lifecycle executados em Postgres local descartável; regressão SQL com rollback em `src/test/kiwify-idempotency.sql`.
 - [ ] Falta da Elza/Kiwify (código publicado ≠ webhook validado): aplicar migrações 0010/0011 no Supabase hospedado, inserir os dois secrets no ambiente, cadastrar a URL pública na Kiwify e validar entrega de teste + eventos reais. Detalhe em `docs/kiwify-webhook.md`.
+
+## Bloco 3 — simulador de atendimento Athena (código)
+- [x] Simulador utilizável pelo membro logado em `/app/atendimento`: mensagem simulada entra pela mesma ingestão do webhook oficial (contato/conversa/mensagem persistidos na empresa do membro, idempotência por `external_id`), aparece na caixa de entrada, abre a conversa e permite assumir/devolver a Athena por conversa; resposta da equipe pausa a IA. Fica explícito que é simulação, sem WhatsApp real.
+- [x] Base da empresa em `/app/atendimento/configurar` (migração 0012: `business_address` e `knowledge_base` em `wa_channels`, sem conteúdo semeado): prompt, horário, endereço, base de conhecimento e mensagem de handoff. RLS existente preservada — membros leem/testam, somente o owner edita (UI somente-leitura para membro comum); nenhuma empresa lê a base de outra. Código tolera a migração ainda não aplicada (leitura `select('*')`, salvamento parcial avisado).
+- [x] Resposta da Athena: regras locais sem custo de cota (horário/endereço somente se cadastrados; handoff pausa a conversa), silêncio honesto com IA desligada, conversa assumida ou sem plano Athena ativo (START/GROWTH/PRO; sem assinatura não há resposta automática). Correção: o simulador antes exigia GROWTH/PRO e chamava o Gemini sem `agent_id`; agora usa a matriz da Athena e `agent_id='athena'` na reserva atômica por empresa (cota 100/1.000/5.000, idempotência pela mensagem recebida).
+- [x] Gemini pronto via `GEMINI_API_KEY` no servidor: sem chave, fallback honesto (mensagem registrada, aviso de IA não configurada, nenhuma reserva de cota nem resposta fingida; estado mostrado na tela como boolean, sem expor segredo). Com chave, contexto usa só prompt/horário/endereço/base da própria empresa e últimas mensagens da conversa.
+- [x] Testes: regras locais, validação PT-BR, persistência/idempotência, handoff, IA desligada/assumida/devolvida, sem plano, fallback sem chave, mock com chave (agent/cota/base própria), cota esgotada e isolamento entre empresas; suíte completa, typecheck e build limpos.
+- [ ] Depende da Elza/externo: aplicar migrações 0010/0011/0012 no Supabase hospedado (não verificável daqui), inserir `GEMINI_API_KEY` no ambiente do servidor e validar uma resposta real da Athena; WhatsApp oficial continua dependendo de configuração/aprovação da Meta (webhook/Embedded Signup/Graph API são blocos seguintes).

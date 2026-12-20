@@ -5,7 +5,7 @@ import { Loader2, MessageCircle, Settings2, UserRound } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { pageHead } from '@/features/client-app/data';
-import { simulateInbound, sendHumanReply } from '@/features/whatsapp/whatsapp.functions';
+import { getSimulatorStatus, setConversationAiPaused, simulateInbound, sendHumanReply } from '@/features/whatsapp/whatsapp.functions';
 
 export const Route = createFileRoute('/_authenticated/app/atendimento')({ head: pageHead('Atendimento WhatsApp'), component: Inbox });
 
@@ -59,6 +59,7 @@ function Inbox() {
     },
   });
   const active = useMemo(() => conversations.data?.find(c => c.id === selectedId) ?? null, [conversations.data, selectedId]);
+  const status = useQuery({ queryKey: ['wa-simulator-status'], queryFn: () => getSimulatorStatus() });
 
   const inbound = useMutation({
     mutationFn: async () => {
@@ -66,7 +67,8 @@ function Inbox() {
       return result;
     },
     onSuccess: result => {
-      setNotice(result.notice ?? (result.replied ? 'Mensagem simulada recebida; resposta registrada no modo de teste.' : 'Mensagem simulada registrada.'));
+      setNotice(result.notice ?? (result.replied ? 'Mensagem simulada recebida; resposta da Athena registrada no modo de teste.' : 'Mensagem simulada registrada.'));
+      if (result.conversationId) setSelectedId(result.conversationId);
       setIncoming('');
       qc.invalidateQueries({ queryKey: ['wa-conversations'] });
       qc.invalidateQueries({ queryKey: ['wa-messages'] });
@@ -87,6 +89,18 @@ function Inbox() {
     onError: () => setNotice('Não foi possível registrar a resposta.'),
   });
 
+  const toggleAi = useMutation({
+    mutationFn: async () => {
+      if (!active) throw new Error('Selecione uma conversa.');
+      return setConversationAiPaused({ data: { conversationId: active.id, paused: !active.ai_paused } });
+    },
+    onSuccess: result => {
+      setNotice(result.aiPaused ? 'Conversa assumida pela equipe: a Athena não responde nesta conversa.' : 'Conversa devolvida para a Athena.');
+      qc.invalidateQueries({ queryKey: ['wa-conversations'] });
+    },
+    onError: () => setNotice('Não foi possível alterar o atendimento desta conversa.'),
+  });
+
   return <>
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="section-title">Atendimento WhatsApp</h1><p className="cd-small">Caixa de entrada da sua empresa. Até a aprovação da Meta, use o simulador.</p></div>
@@ -94,7 +108,10 @@ function Inbox() {
     </div>
     <div className="cd-card app-gap">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2"><MessageCircle size={18}/> Canal WhatsApp</h2><span className="cd-tag">{channel.data?.status === 'ativo' ? 'Ativo' : channel.data?.status === 'pendente' ? 'Pendente' : 'Simulador'}</span></div>
-      <p className="cd-small">{channel.data?.status === 'ativo' ? `Número conectado: ${channel.data.display_phone ?? 'configurado'}` : 'A conexão oficial será habilitada depois da verificação e aprovação da Meta. As mensagens abaixo são somente de teste.'}</p>
+      <p className="cd-small">{channel.data?.status === 'ativo' ? `Número conectado: ${channel.data.display_phone ?? 'configurado'}` : 'Simulação: nenhuma mensagem é enviada ou recebida pelo WhatsApp real. A conexão oficial será habilitada depois da verificação e aprovação da Meta.'}</p>
+      {channel.data && !channel.data.ai_enabled && <p className="cd-small" role="status">IA desligada nas configurações: a Athena não responde às mensagens simuladas.</p>}
+      {status.data && !status.data.hasAthena && <p className="cd-small" role="status">Sua empresa não tem a Athena ativa no plano atual (START, GROWTH ou PRO). As mensagens simuladas ficam registradas, sem resposta automática.</p>}
+      {status.data?.hasAthena && !status.data.aiConfigured && <p className="cd-small" role="status">A IA real ainda não está configurada no servidor. No simulador, a Athena responde automaticamente apenas horário, endereço e encaminhamento para humano, com os dados cadastrados em Configurar.</p>}
     </div>
 
     <div className="cd-grid app-gap">
@@ -118,11 +135,13 @@ function Inbox() {
     </div>
 
     <section className="cd-card app-gap">
-      <h2>{active ? `Conversa com ${active.contact?.name || active.contact?.wa_id || 'contato'}` : 'Mensagens da conversa'}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2>{active ? `Conversa com ${active.contact?.name || active.contact?.wa_id || 'contato'}` : 'Mensagens da conversa'}</h2>{active && <Button variant="outline" type="button" disabled={toggleAi.isPending} onClick={() => toggleAi.mutate()}>{toggleAi.isPending && <Loader2 className="cd-spin"/>}{active.ai_paused ? 'Devolver para a Athena' : 'Assumir conversa'}</Button>}</div>
+      {active?.ai_paused && <p className="cd-small" role="status">Atendimento humano: a Athena está pausada nesta conversa.</p>}
       {!active ? <p className="cd-small">Selecione uma conversa para ver as mensagens.</p>
         : messages.isLoading ? <p><Loader2 className="cd-spin"/> Carregando mensagens…</p>
         : messages.isError ? <p role="alert">Não foi possível carregar as mensagens.</p>
-        : <><ol className="cd-list">{messages.data?.map(m => <li key={m.id} className="app-item"><div><span className="cd-tag">{m.direction === 'in' ? 'Contato' : m.sender === 'human' ? 'Equipe' : 'ADVEXON'}</span><p>{m.body}</p><small className="cd-small">{new Date(m.created_at).toLocaleString('pt-BR')}</small></div></li>)}</ol>
+        : !messages.data?.length ? <div className="cd-empty"><MessageCircle size={25}/><p>Nenhuma mensagem nesta conversa ainda.</p></div>
+        : <><ol className="cd-list">{messages.data.map(m => <li key={m.id} className="app-item"><div><span className="cd-tag">{m.direction === 'in' ? 'Contato (simulado)' : m.sender === 'human' ? 'Equipe' : 'Athena'}</span><p>{m.body}</p><small className="cd-small">{new Date(m.created_at).toLocaleString('pt-BR')}</small></div></li>)}</ol>
           <form className="app-form app-gap" onSubmit={e => { e.preventDefault(); reply.mutate(); }}><label>Resposta da equipe<input value={humanReply} onChange={e => setHumanReply(e.target.value)} required maxLength={2000} placeholder="Digite uma resposta de teste" /></label><Button type="submit" variant="nexa" disabled={reply.isPending}>{reply.isPending && <Loader2 className="cd-spin"/>}Registrar resposta</Button></form>
         </>}
     </section>
