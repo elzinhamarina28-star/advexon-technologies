@@ -12,17 +12,21 @@ BEGIN
  r:=public.reserve_ai_interaction(key,repeat('a',64));
  IF r->>'reason'<>'pending' THEN RAISE EXCEPTION 'Duplicate failed'; END IF;
  IF (SELECT count(*) FROM public.ai_requests WHERE user_id=uid AND request_id=key)<>1 THEN RAISE EXCEPTION 'Double count'; END IF;
- INSERT INTO public.ai_requests(user_id,request_id,fingerprint) SELECT uid,gen_random_uuid(),repeat('a',64) FROM generate_series(1,1000);
+ INSERT INTO public.ai_requests(user_id,company_id,request_id,fingerprint) SELECT uid,public.ensure_company_for(uid),gen_random_uuid(),repeat('a',64) FROM generate_series(1,1000);
  r:=public.reserve_ai_interaction(gen_random_uuid(),repeat('a',64));
  IF r->>'reason'<>'limit' THEN RAISE EXCEPTION 'Growth cap failed'; END IF;
  UPDATE public.internal_test_accounts SET plan_id='pro' WHERE user_id=uid;
  r:=public.reserve_ai_interaction(gen_random_uuid(),repeat('a',64));
  IF r->>'allowed'<>'true' THEN RAISE EXCEPTION 'Pro change failed'; END IF;
- INSERT INTO public.ai_requests(user_id,request_id,fingerprint) SELECT uid,gen_random_uuid(),repeat('a',64) FROM generate_series(1,5000);
+ INSERT INTO public.ai_requests(user_id,company_id,request_id,fingerprint) SELECT uid,public.ensure_company_for(uid),gen_random_uuid(),repeat('a',64) FROM generate_series(1,5000);
  r:=public.reserve_ai_interaction(gen_random_uuid(),repeat('a',64));
  IF r->>'reason'<>'limit' THEN RAISE EXCEPTION 'Pro cap failed'; END IF;
  UPDATE public.internal_test_accounts SET plan_id='start' WHERE user_id=uid;
- r:=public.reserve_ai_interaction(gen_random_uuid(),repeat('a',64));
- IF r->>'reason'<>'access' THEN RAISE EXCEPTION 'Start agent gate failed'; END IF;
+ -- Owner decision: START includes basic AI (ATHENA, 100/month); usage above the
+ -- START cap is a limit denial, not an access denial.
+ r:=public.reserve_ai_interaction(gen_random_uuid(),repeat('a',64),'athena');
+ IF r->>'reason'<>'limit' THEN RAISE EXCEPTION 'Start cap failed'; END IF;
+ r:=public.reserve_ai_interaction(gen_random_uuid(),repeat('a',64),'ethan');
+ IF r->>'reason'<>'agent' THEN RAISE EXCEPTION 'Start agent gate failed'; END IF;
 END $$;
 ROLLBACK;

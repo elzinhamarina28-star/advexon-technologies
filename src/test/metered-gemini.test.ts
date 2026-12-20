@@ -14,7 +14,7 @@ beforeEach(() => { vi.clearAllMocks(); const chain = { eq: vi.fn() }; chain.eq.m
 describe('server-metered AI delivery', () => {
   it('does not call Gemini when monthly quota is exhausted', async () => {
     rpc.mockResolvedValue({ data: { allowed: false, reason: 'limit' }, error: null });
-    expect(await invoke()).toEqual({ ok: false, error: 'Você atingiu o limite mensal de interações do seu plano.' });
+    expect(await invoke()).toEqual({ ok: false, error: 'Sua empresa atingiu o limite mensal de interações do plano.' });
     expect(call).not.toHaveBeenCalled();
   });
   it('replays an existing reply without another provider call or count', async () => {
@@ -25,6 +25,13 @@ describe('server-metered AI delivery', () => {
   it('blocks simultaneous duplicate pending requests', async () => {
     rpc.mockResolvedValue({ data: { allowed: false, reason: 'pending' }, error: null });
     expect((await invoke()).ok).toBe(false); expect(call).not.toHaveBeenCalled();
+  });
+  it('passes the agent id so the database enforces the company agent limit', async () => {
+    rpc.mockResolvedValue({ data: { allowed: false, reason: 'agent' }, error: null });
+    const res = await meteredGemini(client, 'owner', 'request', 'ETHAN', 'prompt', [{ role: 'user', content: 'Olá' }], undefined, 'ethan');
+    expect(res).toEqual({ ok: false, error: 'Este agente não está incluído no plano da sua empresa.' });
+    expect(rpc).toHaveBeenCalledWith('reserve_ai_interaction', expect.objectContaining({ agent_id: 'ethan' }));
+    expect(call).not.toHaveBeenCalled();
   });
   it('records failures without counting them as successful interactions', async () => {
     rpc.mockResolvedValue({ data: { allowed: true }, error: null }); call.mockResolvedValue({ ok: false, error: 'Indisponível' });

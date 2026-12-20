@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { pageHead, requireUserId } from '@/features/client-app/data';
+import { pageHead, requireCompanyId, requireUserId, useAccountPlanUsage } from '@/features/client-app/data';
+import { isAtLimit } from '@/features/client-app/entitlements';
 import { OperationMetrics, Status } from '@/features/shared/Operations';
 import { PaidAccess } from '@/features/client-app/PaidAccess';
 
@@ -13,15 +14,18 @@ type Stage = typeof stages[number][0];
 
 function Page() {
   const qc = useQueryClient();
-  const list = useQuery({ queryKey: ['opportunities'], queryFn: async () => { const id = await requireUserId(); const { data, error } = await supabase.from('opportunities').select('*').eq('user_id', id).order('created_at', { ascending: false }); if (error) throw error; return data; } });
-  const done = () => { qc.invalidateQueries({ queryKey: ['opportunities'] }); qc.invalidateQueries({ queryKey: ['dashboard-counts'] }); };
-  const add = useMutation({ mutationFn: async (f: Record<string, string>) => { const user_id = await requireUserId(); const name = f['name']; if (!name?.trim()) throw new Error('Informe a oportunidade.'); const { error } = await supabase.from('opportunities').insert({ user_id, name, contact: f['contact'] || null, value: f['value'] ? Number(f['value']) : null, next_action: f['next_action'] || null }); if (error) throw error; }, onSuccess: done });
+  const usage = useAccountPlanUsage();
+  const contactsAtLimit = isAtLimit(usage.data?.used_contacts ?? null, usage.data?.contact_limit ?? null);
+  const list = useQuery({ queryKey: ['opportunities'], queryFn: async () => { const companyId = await requireCompanyId(); const { data, error } = await supabase.from('opportunities').select('*').eq('company_id', companyId).order('created_at', { ascending: false }); if (error) throw error; return data; } });
+  const done = () => { qc.invalidateQueries({ queryKey: ['opportunities'] }); qc.invalidateQueries({ queryKey: ['dashboard-counts'] }); qc.invalidateQueries({ queryKey: ['account-plan-usage'] }); };
+  const add = useMutation({ mutationFn: async (f: Record<string, string>) => { const [user_id, company_id] = await Promise.all([requireUserId(), requireCompanyId()]); const name = f['name']; if (!name?.trim()) throw new Error('Informe a oportunidade.'); const { error } = await supabase.from('opportunities').insert({ user_id, company_id, name, contact: f['contact'] || null, value: f['value'] ? Number(f['value']) : null, next_action: f['next_action'] || null }); if (error) throw error; }, onSuccess: done });
   const setStage = useMutation({ mutationFn: async ({ id, stage }: { id: string; stage: Stage }) => { const { error } = await supabase.from('opportunities').update({ stage, updated_at: new Date().toISOString() }).eq('id', id); if (error) throw error; }, onSuccess: done });
   const del = useMutation({ mutationFn: async (id: string) => { const { error } = await supabase.from('opportunities').delete().eq('id', id); if (error) throw error; }, onSuccess: done });
 
   return <>
     <h1 className="section-title">Vendas</h1>
     <p className="cd-small">Oportunidades com contexto, etapa e uma próxima ação.</p>
+    {usage.data?.contact_limit != null && usage.data.used_contacts != null && <p className="cd-small" role={contactsAtLimit ? 'alert' : undefined}>Contatos da empresa: {usage.data.used_contacts.toLocaleString('pt-BR')} de {usage.data.contact_limit.toLocaleString('pt-BR')}.{contactsAtLimit && ' Limite do plano atingido — exclua registros ou faça upgrade para adicionar novos contatos.'}</p>}
     {list.data && list.data.length > 0 && <OperationMetrics items={[
       { label: 'Em negociação', value: list.data.filter(o => !['ganho', 'perdido'].includes(o.stage)).length, note: 'Oportunidades abertas' },
       { label: 'Valor em negociação', value: `R$ ${list.data.filter(o => !['ganho', 'perdido'].includes(o.stage)).reduce((sum, o) => sum + Number(o.value ?? 0), 0).toLocaleString('pt-BR')}`, note: 'Valores registrados · não receita' },
@@ -33,8 +37,8 @@ function Page() {
       <label>Contato<input name="contact" placeholder="Telefone ou e-mail" /></label>
       <label>Valor (R$)<input name="value" type="number" min="0" step="0.01" /></label>
       <label>Próxima ação<input name="next_action" placeholder="Ex.: enviar proposta" /></label>
-      <Button variant="nexa" type="submit" disabled={add.isPending}>Adicionar</Button>
-      {add.isError && <p className="app-error" role="alert">Não foi possível adicionar.</p>}
+      <Button variant="nexa" type="submit" disabled={add.isPending || contactsAtLimit}>Adicionar</Button>
+      {add.isError && <p className="app-error" role="alert">{add.error instanceof Error && add.error.message.includes('Limite de contatos') ? 'Limite de contatos do plano da sua empresa atingido.' : 'Não foi possível adicionar.'}</p>}
     </form>
     {list.isLoading ? <div className="cd-card cd-center app-gap"><Loader2 className="cd-spin" />Carregando…</div>
       : list.isError ? <div className="cd-card app-gap" role="alert">Erro ao carregar oportunidades.</div>

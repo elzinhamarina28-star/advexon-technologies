@@ -71,6 +71,13 @@
       "when": 1797794161629,
       "tag": "0009_index_subscription_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797796807385,
+      "tag": "0010_company_quotas",
+      "breakpoints": true
     }
   ]
 }

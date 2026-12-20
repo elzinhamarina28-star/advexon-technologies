@@ -4,7 +4,7 @@ import { ATHENA_MAX_CHARS, ATHENA_MAX_MESSAGES, ATHENA_MODEL, ATHENA_SYSTEM_PROM
 import { type AgentReply } from '../shared/gemini';
 import { meteredGemini } from '../shared/metered-gemini';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { canUse, parseSubscription } from '../client-app/entitlements';
+import { canUseAgent, parseSubscription } from '../client-app/entitlements';
 
 const schema = z.object({
   requestId: z.string().uuid(),
@@ -19,6 +19,6 @@ export const askAthena = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }): Promise<AthenaReply> => {
     const { data: sub, error } = await context.supabase.rpc('get_effective_subscription');
     if (error) return { ok: false, error: 'Não foi possível verificar sua assinatura.' };
-    if (!canUse(parseSubscription(sub), 'agent:athena')) return { ok: false, error: 'ATHENA está disponível nos planos START, GROWTH e PRO com acesso ativo.' };
-    return meteredGemini(context.supabase, context.userId, data.requestId, 'A ATHENA', ATHENA_SYSTEM_PROMPT, data.messages, ATHENA_MODEL);
+    if (!canUseAgent(parseSubscription(sub), 'athena')) return { ok: false, error: 'ATHENA está disponível nos planos START, GROWTH e PRO com acesso ativo.' };
+    return meteredGemini(context.supabase, context.userId, data.requestId, 'A ATHENA', ATHENA_SYSTEM_PROMPT, data.messages, ATHENA_MODEL, 'athena');
   });

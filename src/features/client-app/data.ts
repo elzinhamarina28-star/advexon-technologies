@@ -10,6 +10,14 @@ export async function requireUserId() {
   return data.user.id;
 }
 
+/** Active company for the signed-in user; quotas and records are company-scoped. */
+export async function requireCompanyId() {
+  await requireUserId();
+  const { data, error } = await supabase.rpc('my_company_id');
+  if (error || !data) throw new Error('Não foi possível identificar sua empresa.');
+  return data;
+}
+
 export const useAuthUser = () => useQuery({ queryKey: ['auth-user'], queryFn: async () => (await supabase.auth.getUser()).data.user });
 
 export const useProfile = () => useQuery({
@@ -44,7 +52,7 @@ export const useSubscription = () => useQuery({
   },
 });
 
-/** Monthly AI interaction counter and catalog limits for the signed-in account (owner-scoped RPC). */
+/** Monthly AI interaction counter and catalog limits for the user's company (member-scoped RPC). */
 export const useAccountPlanUsage = () => useQuery({
   queryKey: ['account-plan-usage'],
   queryFn: async () => {

@@ -3,14 +3,14 @@ import { ArrowRight, Loader2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { agents } from '@/features/agents/definitions';
 import { pageHead, useSubscription } from '@/features/client-app/data';
-import { canUse } from '@/features/client-app/entitlements';
+import { canUseAgent } from '@/features/client-app/entitlements';
 import { AgentChat } from '@/features/agents/AgentChat';
 
 function PaidChat({ id, name }: { id: 'ethan' | 'follow-up'; name: string }) {
   const sub = useSubscription();
   if (sub.isLoading) return <div className="cd-card cd-center app-gap"><Loader2 className="cd-spin" />Verificando assinatura…</div>;
   if (sub.isError) return <div className="cd-card app-gap" role="alert">Não foi possível verificar sua assinatura. <Button variant="ghost" onClick={() => sub.refetch()}>Tentar novamente</Button></div>;
-  if (!canUse(sub.data, id === 'ethan' ? 'agent:ethan' : 'agent:follow-up')) return <article className="cd-card app-gap">
+  if (!canUseAgent(sub.data, id)) return <article className="cd-card app-gap">
     <h2><Lock size={16} /> Recurso dos planos GROWTH e PRO</h2>
     <p className="cd-small">{name} fica disponível com uma assinatura GROWTH ou PRO ativa. O acesso é liberado somente após a confirmação do pagamento.</p>
     <Button asChild variant="nexa" className="app-gap"><Link to="/planos">Ver planos</Link></Button>

@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { plans, formatPrice } from '@/features/pricing/config';
 import { pageHead, useAccountPlanUsage, useSubscription } from '@/features/client-app/data';
-import { hasPaidAccess, interactionPercent, statusLabel } from '@/features/client-app/entitlements';
+import { hasPaidAccess, interactionPercent, isAtLimit, statusLabel } from '@/features/client-app/entitlements';
 import { InternalTestPanel } from '@/features/client-app/InternalTestPanel';
 
 export const Route = createFileRoute('/_authenticated/app/assinatura')({ head: pageHead('Minha assinatura'), component: Page });
@@ -17,20 +17,30 @@ function Usage() {
   const u = usage.data;
   const percent = interactionPercent(u.used_interactions, u.interaction_limit);
   const month = new Date(`${u.period_start}T00:00:00Z`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const limits = [
-    u.contact_limit !== null && { label: 'Contatos', value: number(u.contact_limit) },
-    u.user_limit !== null && { label: 'Usuários', value: number(u.user_limit) },
-    u.agent_limit !== null && { label: 'Agentes IA', value: number(u.agent_limit) },
-  ].filter(Boolean) as { label: string; value: string }[];
+  const usageOf = (used: number | null, limit: number | null) =>
+    used === null ? (limit === null ? '—' : number(limit)) : limit === null ? number(used) : `${number(used)} de ${number(limit)}`;
+  const metrics = [
+    { label: 'Contatos da empresa', value: usageOf(u.used_contacts, u.contact_limit), note: u.contact_limit === null ? 'Sem limite numérico publicado' : undefined },
+    { label: 'Usuários da empresa', value: usageOf(u.used_users, u.user_limit), note: undefined },
+    { label: 'Agentes IA incluídos', value: usageOf(u.used_agents, u.agent_limit), note: u.agent_limit === null ? 'Sem limite numérico publicado' : undefined },
+  ];
+  const warnings = [
+    isAtLimit(u.used_interactions, u.interaction_limit) && 'Limite mensal de interações IA da empresa atingido.',
+    isAtLimit(u.used_contacts, u.contact_limit) && 'Limite de contatos da empresa atingido.',
+    isAtLimit(u.used_users, u.user_limit) && 'Limite de usuários da empresa atingido.',
+    u.used_agents !== null && u.agent_limit !== null && u.used_agents > u.agent_limit && 'Agentes incluídos acima do limite do plano atual.',
+  ].filter(Boolean) as string[];
   return <>
-    <h2 className="app-gap">Uso do plano{u.plan_name ? ` ${u.plan_name}` : ''}</h2>
-    <p className="cd-small">Interações IA em {month}</p>
+    <h2 className="app-gap">Uso do plano{u.plan_name ? ` ${u.plan_name}` : ''}{u.company_name ? ` · ${u.company_name}` : ''}</h2>
+    <p className="cd-small">Uso compartilhado por toda a empresa. Interações IA em {month}</p>
     <div className="cd-metrics app-gap">
       <div><strong>{number(u.used_interactions)}{u.interaction_limit !== null && ` de ${number(u.interaction_limit)}`}</strong><span>Interações utilizadas</span></div>
       <div><strong>{u.remaining_interactions !== null ? number(u.remaining_interactions) : '—'}</strong><span>Interações restantes</span></div>
-      {limits.map(limit => <div key={limit.label}><strong>{limit.value}</strong><span>Limite de {limit.label.toLowerCase()}</span></div>)}
+      {metrics.map(metric => <div key={metric.label}><strong>{metric.value}</strong><span>{metric.label}{metric.note ? ` · ${metric.note}` : ''}</span></div>)}
     </div>
     {u.interaction_limit !== null && <div className="cd-bar app-gap" role="progressbar" aria-label="Uso de interações IA do mês" aria-valuemin={0} aria-valuemax={u.interaction_limit} aria-valuenow={Math.min(u.used_interactions, u.interaction_limit)}><i style={{ width: `${percent}%` }} /></div>}
+    {warnings.map(warning => <p key={warning} className="cd-small app-gap" role="alert">{warning}</p>)}
+    {!hasPaidAccess(u) && <p className="cd-small app-gap">Sem assinatura ativa: os recursos pagos seguem bloqueados até a confirmação do pagamento.</p>}
     <p className="cd-small app-gap">O contador renova no início de cada mês. Somente interações concluídas ou em andamento contam.</p>
   </>;
 }

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { categories } from '@/features/diagnostic/score';
 import { agents } from '@/features/agents/definitions';
 import { OperationFlow, Status } from '@/features/shared/Operations';
-import { pageHead, requireUserId, useLatestDiagnostic, useProfile, useSubscription } from '@/features/client-app/data';
+import { pageHead, requireCompanyId, useLatestDiagnostic, useProfile, useSubscription } from '@/features/client-app/data';
 import { buildFollowUps } from '@/features/client-app/dashboard';
 import { canUse } from '@/features/client-app/entitlements';
 import { PaidAccess } from '@/features/client-app/PaidAccess';
@@ -22,10 +22,10 @@ function Dashboard() {
     queryKey: ['dashboard-counts'],
     enabled: operational,
     queryFn: async () => {
-      const id = await requireUserId();
+      const companyId = await requireCompanyId();
       const [o, t] = await Promise.all([
-        supabase.from('opportunities').select('id,name,stage,value,next_action').eq('user_id', id),
-        supabase.from('tasks').select('id,title,done,due_date').eq('user_id', id),
+        supabase.from('opportunities').select('id,name,stage,value,next_action').eq('company_id', companyId),
+        supabase.from('tasks').select('id,title,done,due_date').eq('company_id', companyId),
       ]);
       if (o.error) throw o.error; if (t.error) throw t.error;
       const followUps = buildFollowUps(o.data, t.data);

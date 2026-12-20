@@ -16,6 +16,8 @@ export type Database = {
     Tables: {
       ai_requests: {
         Row: {
+          agent_id: string | null
+          company_id: string
           created_at: string
           fingerprint: string
           period_start: string
@@ -26,6 +28,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          agent_id?: string | null
+          company_id: string
           created_at?: string
           fingerprint: string
           period_start?: string
@@ -35,6 +39,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          agent_id?: string | null
+          company_id?: string
           created_at?: string
           fingerprint?: string
           period_start?: string
@@ -43,7 +49,15 @@ export type Database = {
           status?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ai_requests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       billing_events: {
         Row: {
@@ -200,7 +214,7 @@ export type Database = {
       }
       opportunities: {
         Row: {
-          company_id: string | null
+          company_id: string
           contact: string | null
           created_at: string
           id: string
@@ -319,6 +333,7 @@ export type Database = {
       }
       subscriptions: {
         Row: {
+          company_id: string
           current_period_end: string | null
           plan_id: string
           provider: string | null
@@ -331,6 +346,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          company_id: string
           current_period_end?: string | null
           plan_id?: string
           provider?: string | null
@@ -342,6 +358,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          company_id?: string
           current_period_end?: string | null
           plan_id?: string
           provider?: string | null
@@ -354,6 +371,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "subscriptions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "subscriptions_plan_limit_fkey"
             columns: ["plan_id"]
             isOneToOne: false
@@ -364,7 +388,7 @@ export type Database = {
       }
       tasks: {
         Row: {
-          company_id: string | null
+          company_id: string
           created_at: string
           done: boolean
           due_date: string | null
@@ -603,7 +627,11 @@ export type Database = {
       my_company_id: { Args: Record<PropertyKey, never>; Returns: string }
       process_kiwify_webhook: { Args: { command: Json }; Returns: Json }
       reserve_ai_interaction: {
-        Args: { content_hash: string; request_key: string }
+        Args: {
+          agent_id?: string | null
+          content_hash: string
+          request_key: string
+        }
         Returns: Json
       }
       set_internal_test_plan: { Args: { selected_plan: string }; Returns: Json }
