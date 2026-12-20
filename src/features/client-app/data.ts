@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { recommend } from '../diagnostic/recommendations';
 import type { Answers } from '../diagnostic/score';
-import { parseSubscription } from './entitlements';
+import { parseAccountPlanUsage, parseSubscription } from './entitlements';
 
 export async function requireUserId() {
   const { data, error } = await supabase.auth.getUser();
@@ -41,6 +41,17 @@ export const useSubscription = () => useQuery({
     const { data, error } = await supabase.rpc('get_effective_subscription');
     if (error) throw error;
     return parseSubscription(data);
+  },
+});
+
+/** Monthly AI interaction counter and catalog limits for the signed-in account (owner-scoped RPC). */
+export const useAccountPlanUsage = () => useQuery({
+  queryKey: ['account-plan-usage'],
+  queryFn: async () => {
+    await requireUserId();
+    const { data, error } = await supabase.rpc('get_account_plan_usage');
+    if (error) throw error;
+    return parseAccountPlanUsage(data);
   },
 });
 

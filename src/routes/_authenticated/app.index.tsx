@@ -7,6 +7,7 @@ import { categories } from '@/features/diagnostic/score';
 import { agents } from '@/features/agents/definitions';
 import { OperationFlow, Status } from '@/features/shared/Operations';
 import { pageHead, requireUserId, useLatestDiagnostic, useProfile, useSubscription } from '@/features/client-app/data';
+import { buildFollowUps } from '@/features/client-app/dashboard';
 import { canUse } from '@/features/client-app/entitlements';
 import { PaidAccess } from '@/features/client-app/PaidAccess';
 
@@ -27,10 +28,31 @@ function Dashboard() {
         supabase.from('tasks').select('id,title,done,due_date').eq('user_id', id),
       ]);
       if (o.error) throw o.error; if (t.error) throw t.error;
-      return { open: o.data.filter(x => !['ganho', 'perdido'].includes(x.stage)).length, won: o.data.filter(x => x.stage === 'ganho').length, pending: t.data.filter(x => !x.done).length, total: o.data.length + t.data.length, opportunities: o.data, tasks: t.data };
+      const followUps = buildFollowUps(o.data, t.data);
+      return { open: o.data.filter(x => !['ganho', 'perdido'].includes(x.stage)).length, won: o.data.filter(x => x.stage === 'ganho').length, pending: t.data.filter(x => !x.done).length, total: o.data.length + t.data.length, opportunities: o.data, tasks: t.data, followUps };
+    },
+  });
+  const conversations = useQuery({
+    queryKey: ['dashboard-conversations'],
+    enabled: operational,
+    queryFn: async () => {
+      const { data: companyId, error: companyError } = await supabase.rpc('my_company_id');
+      if (companyError || !companyId) throw new Error('Não foi possível identificar sua empresa.');
+      const [{ data, error }, total] = await Promise.all([
+        supabase.from('wa_conversations').select('id,contact_id,ai_paused,last_message_at').eq('company_id', companyId).order('last_message_at', { ascending: false }).limit(20),
+        supabase.from('wa_conversations').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
+      ]);
+      if (error) throw error; if (total.error) throw total.error;
+      const contactIds = [...new Set(data.map(x => x.contact_id))];
+      if (!contactIds.length) return { items: [], total: total.count ?? 0 };
+      const { data: contacts, error: contactError } = await supabase.from('wa_contacts').select('id,name,wa_id').in('id', contactIds);
+      if (contactError) throw contactError;
+      const byId = new Map((contacts ?? []).map(c => [c.id, c]));
+      return { items: data.map(c => ({ ...c, contact: byId.get(c.contact_id) ?? null })), total: total.count ?? data.length };
     },
   });
   const r = diag.data?.result;
+  const hasRecords = (counts.data?.total ?? 0) > 0 || (conversations.data?.total ?? 0) > 0;
   return <>
     <h1 className="section-title">Olá{profile.data?.full_name ? `, ${profile.data.full_name.split(' ')[0]}` : ''}</h1>
     <p className="cd-small">{profile.data?.company_name}</p>
@@ -47,13 +69,19 @@ function Dashboard() {
       </article>
        <PaidAccess feature="dashboard:operational"><article className="cd-card">
         <h2>Indicadores</h2>
-        {counts.isLoading ? <p role="status"><Loader2 className="cd-spin" />Carregando indicadores…</p> : counts.isError ? <div role="alert"><p>Erro ao carregar indicadores.</p><Button variant="ghost" onClick={() => counts.refetch()}>Tentar novamente</Button></div> : !counts.data || counts.data.total === 0
-          ? <div className="cd-empty"><p>Sem dados ainda. Os indicadores aparecem quando você registrar oportunidades e tarefas.</p><Link to="/app/vendas" className="nav-link">Registrar primeira oportunidade</Link></div>
-          : <div className="cd-metrics"><div><strong>{counts.data.open}</strong><span>Oportunidades abertas</span></div><div><strong>{counts.data.won}</strong><span>Ganhas</span></div><div><strong>{counts.data.pending}</strong><span>Tarefas pendentes</span></div></div>}
+        {counts.isLoading || conversations.isLoading ? <p role="status"><Loader2 className="cd-spin" />Carregando indicadores…</p> : counts.isError || conversations.isError ? <div role="alert"><p>Erro ao carregar indicadores.</p><Button variant="ghost" onClick={() => { counts.refetch(); conversations.refetch(); }}>Tentar novamente</Button></div> : !hasRecords
+          ? <div className="cd-empty"><p>Sem dados ainda. Os indicadores aparecem quando houver conversas, oportunidades e tarefas na sua conta.</p><Link to="/app/vendas" className="nav-link">Registrar primeira oportunidade</Link></div>
+          : <div className="cd-metrics"><div><strong>{conversations.data?.total ?? 0}</strong><span>Conversas</span></div><div><strong>{counts.data?.open ?? 0}</strong><span>Oportunidades abertas</span></div><div><strong>{counts.data?.followUps.length ?? 0}</strong><span>Follow-ups pendentes</span></div><div><strong>{counts.data?.won ?? 0}</strong><span>Ganhas</span></div></div>}
        </article></PaidAccess>
-       {operational && counts.data && counts.data.total > 0 && <section className="cd-wide ops-two-columns">
-        <div className="ops-section"><h2>O que precisa da sua atenção</h2><div className="ops-next-list">{counts.data.tasks.filter(t => !t.done).slice(0, 4).map(t => <div key={t.id}><div><b>{t.title}</b><p>{t.due_date ? `Prazo: ${t.due_date.split('-').reverse().join('/')}` : 'Sem prazo definido'}</p></div><Link to="/app/organizacao" className="nav-link">Ver tarefa<ArrowRight size={14}/></Link></div>)}{!counts.data.pending && <p className="ops-empty">Nenhuma tarefa pendente.</p>}</div></div>
-        <div className="ops-section"><h2>Próximos passos comerciais</h2><div className="ops-next-list">{counts.data.opportunities.filter(o => !['ganho', 'perdido'].includes(o.stage)).slice(0, 4).map(o => <div key={o.id}><div><b>{o.name}</b><p>{o.next_action || 'Defina a próxima ação na oportunidade.'}</p></div><Link to="/app/vendas" className="nav-link">Ver<ArrowRight size={14}/></Link></div>)}{!counts.data.open && <p className="ops-empty">Nenhuma oportunidade aberta.</p>}</div></div>
+       {operational && hasRecords && <section className="cd-wide ops-two-columns">
+        <div className="ops-section"><h2>Conversas recentes</h2><div className="ops-next-list">
+          {conversations.data?.items.slice(0, 4).map(c => <div key={c.id}><div><b>{c.contact?.name || c.contact?.wa_id || 'Contato'}</b><p>{c.ai_paused ? 'Atendimento humano' : 'IA habilitada na conversa'} · {new Date(c.last_message_at).toLocaleString('pt-BR')}</p></div><Link to="/app/atendimento" className="nav-link">Abrir<ArrowRight size={14}/></Link></div>)}
+          {!conversations.data?.items.length && <p className="ops-empty">Nenhuma conversa ainda. Elas aparecem aqui quando o atendimento receber mensagens.</p>}
+        </div></div>
+        <div className="ops-section"><h2>Follow-ups</h2><div className="ops-next-list">
+          {counts.data?.followUps.slice(0, 4).map(f => <div key={f.id}><div><b>{f.title}</b><p>{f.detail}</p></div><Link to={f.href} className="nav-link">Ver<ArrowRight size={14}/></Link></div>)}
+          {!counts.data?.followUps.length && <p className="ops-empty">Nenhum follow-up pendente. Defina a próxima ação nas oportunidades ou crie uma tarefa.</p>}
+        </div></div>
       </section>}
       {r && <article className="cd-card cd-wide">
         <h2>Pontos de atenção e oportunidades de IA</h2>

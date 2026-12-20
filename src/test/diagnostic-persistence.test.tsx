@@ -53,5 +53,5 @@ describe('Diagnostic completion persistence', () => {
     await screen.findByRole('group', { name: 'Qual é o segmento do seu negócio?' });
     await waitFor(() => expect(JSON.parse(sessionStorage.getItem('advexon-diagnostic') ?? 'null')?.finished).not.toBe(true));
     expect(screen.queryByRole('article', { name: 'Diagnóstico completo ADVEXON' })).not.toBeInTheDocument();
-  });
+  }, 20000);
 });

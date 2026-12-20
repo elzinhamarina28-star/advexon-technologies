@@ -39,3 +39,29 @@ describe('owner launch decisions', () => {
   it('canceled without period end has no access', () => expect(hasPaidAccess({ plan_id: 'growth', status: 'canceled', current_period_end: null }, now)).toBe(false));
   it('refunded has no access', () => expect(hasPaidAccess({ plan_id: 'pro', status: 'refunded', current_period_end: '2026-11-01T00:00:00Z' }, now)).toBe(false));
 });
+
+import { interactionPercent, parseAccountPlanUsage } from '@/features/client-app/entitlements';
+describe('account plan usage shown on the subscription page', () => {
+  const usage = {
+    plan_id: 'growth', plan_name: 'GROWTH', status: 'active', current_period_end: '2027-01-01T00:00:00Z',
+    internal_test: false, period_start: '2026-12-01', used_interactions: 250, interaction_limit: 1000,
+    remaining_interactions: 750, contact_limit: 500, user_limit: 3, agent_limit: 3,
+  };
+  it('accepts the owner-scoped usage DTO from the database', () => {
+    expect(parseAccountPlanUsage(usage)).toMatchObject({ used_interactions: 250, interaction_limit: 1000, remaining_interactions: 750 });
+  });
+  it('accepts unpublished limits as null (START contacts/agents)', () => {
+    const start = { ...usage, plan_id: 'start', plan_name: 'START', interaction_limit: 100, contact_limit: null, agent_limit: null };
+    expect(parseAccountPlanUsage(start).contact_limit).toBeNull();
+  });
+  it('rejects malformed counters instead of rendering them', () => {
+    expect(() => parseAccountPlanUsage({ ...usage, used_interactions: -1 })).toThrow();
+    expect(() => parseAccountPlanUsage({ ...usage, used_interactions: 1.5 })).toThrow();
+    expect(() => parseAccountPlanUsage(null)).toThrow();
+  });
+  it('clamps the usage bar percentage', () => {
+    expect(interactionPercent(250, 1000)).toBe(25);
+    expect(interactionPercent(1500, 1000)).toBe(100);
+    expect(interactionPercent(10, null)).toBe(0);
+  });
+});

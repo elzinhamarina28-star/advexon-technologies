@@ -1,9 +1,9 @@
 ## Fase 1 — conta, dados reais, planos e documentos
-- [ ] Confirmar cadastro, login, logout e recuperação com o provedor ativo; fluxo real de e-mail depende de conta e caixa de entrada autorizadas.
-- [ ] Painel autenticado com conversas, oportunidades, follow-ups e tarefas reais; demonstrações continuam somente nas páginas públicas.
-- [ ] Catálogo de limites START/GROWTH/PRO no banco, plano inicial sem assinatura ativa e contador mensal de interações.
-- [ ] Termos de Uso, Política de Privacidade e Política de Cancelamento com links no rodapé, sem alterar o tema.
-- [ ] Testes, compilação e verificação das páginas públicas; sem publicação.
+- [ ] Confirmar cadastro, login, logout e recuperação com o provedor ativo; fluxo real de e-mail depende de conta e caixa de entrada autorizadas. (Fluxos habilitados no código; falta o teste real de e-mail com conta autorizada.)
+- [x] Painel autenticado com conversas, oportunidades, follow-ups e tarefas reais; demonstrações continuam somente nas páginas públicas.
+- [x] Catálogo de limites START/GROWTH/PRO no banco, plano inicial sem assinatura ativa e contador mensal de interações (exibido na página de assinatura).
+- [x] Termos de Uso, Política de Privacidade e Política de Cancelamento com links no rodapé, sem alterar o tema.
+- [x] Testes, compilação e verificação das páginas públicas; sem publicação.
 
 ## Próximas fases do plano aprovado
 1. Cotas por empresa e pagamentos Kiwify validados.
