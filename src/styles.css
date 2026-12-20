@@ -757,6 +757,7 @@ h1,h2,h3,p { margin: 0; letter-spacing: 0; }
 .app-error{color:var(--destructive);font-size:13px}.app-stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
 .app-item{align-items:flex-start}.app-actions{display:flex;gap:6px;align-items:center}.app-check{display:flex;gap:10px;align-items:center}
 .app-done{text-decoration:line-through;color:var(--muted-foreground)}.app-late{color:var(--destructive)}
+.legal-shell{max-width:900px}.legal-document{display:grid;gap:28px;margin-top:28px}.legal-document section{display:grid;gap:10px}.legal-document h2{display:block;font-size:20px;line-height:1.4;margin:0}.legal-document h3{font-size:15px}.legal-document p,.legal-document li{color:var(--muted-foreground);font-size:14px;line-height:1.85}.legal-document ul{display:grid;gap:8px;padding-left:20px}.legal-document a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}.legal-navigation{display:flex;flex-wrap:wrap;gap:16px}.legal-navigation a{font-size:12px}
 @media(max-width:860px){.app-shell{grid-template-columns:1fr}.app-nav{position:static;flex-direction:row;flex-wrap:wrap}.cd-grid{grid-template-columns:1fr}}
 
 /* Operational language — scoped to app and preview, never marketing. */

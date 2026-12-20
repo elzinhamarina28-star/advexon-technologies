@@ -246,6 +246,37 @@ export type Database = {
           },
         ]
       }
+      plan_limits: {
+        Row: {
+          agent_limit: number | null
+          contact_limit: number | null
+          display_order: number
+          id: string
+          monthly_ai_interactions: number
+          name: string
+          user_limit: number
+        }
+        ComputedFields: never
+        Insert: {
+          agent_limit?: number | null
+          contact_limit?: number | null
+          display_order: number
+          id: string
+          monthly_ai_interactions: number
+          name: string
+          user_limit: number
+        }
+        Update: {
+          agent_limit?: number | null
+          contact_limit?: number | null
+          display_order?: number
+          id?: string
+          monthly_ai_interactions?: number
+          name?: string
+          user_limit?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           company_name: string | null
@@ -289,7 +320,7 @@ export type Database = {
       subscriptions: {
         Row: {
           current_period_end: string | null
-          plan_id: string | null
+          plan_id: string
           provider: string | null
           provider_customer_id: string | null
           provider_order_id: string | null
@@ -301,7 +332,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           current_period_end?: string | null
-          plan_id?: string | null
+          plan_id?: string
           provider?: string | null
           provider_customer_id?: string | null
           provider_order_id?: string | null
@@ -312,7 +343,7 @@ export type Database = {
         }
         Update: {
           current_period_end?: string | null
-          plan_id?: string | null
+          plan_id?: string
           provider?: string | null
           provider_customer_id?: string | null
           provider_order_id?: string | null
@@ -321,7 +352,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_plan_limit_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plan_limits"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tasks: {
         Row: {
@@ -541,6 +580,10 @@ export type Database = {
     }
     Functions: {
       ensure_company_for: { Args: { _user: string }; Returns: string }
+      get_account_plan_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_effective_subscription: {
         Args: Record<PropertyKey, never>
         Returns: Json

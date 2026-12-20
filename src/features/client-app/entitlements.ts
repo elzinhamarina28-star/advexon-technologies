@@ -41,3 +41,46 @@ export function canUse(sub: SubscriptionRow, feature: PaidFeature, now = new Dat
   if (!sub?.plan_id || !hasPaidAccess(sub, now)) return false;
   return (featurePlans[feature] as readonly string[]).includes(sub.plan_id);
 }
+
+export type AccountPlanUsage = EffectiveSubscription & {
+  plan_name: string | null;
+  period_start: string;
+  used_interactions: number;
+  interaction_limit: number | null;
+  remaining_interactions: number | null;
+  contact_limit: number | null;
+  user_limit: number | null;
+  agent_limit: number | null;
+};
+
+function nullableNumber(value: unknown) {
+  return value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
+}
+
+/** Validates the owner-scoped usage DTO before any account number reaches the screen. */
+export function parseAccountPlanUsage(value: unknown): AccountPlanUsage {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Uso do plano inválido.');
+  const row = value as Record<string, unknown>;
+  const subscription = parseSubscription(row);
+  if (typeof row['period_start'] !== 'string' || typeof row['used_interactions'] !== 'number'
+    || !Number.isInteger(row['used_interactions']) || row['used_interactions'] < 0
+    || !nullableNumber(row['interaction_limit']) || !nullableNumber(row['remaining_interactions'])
+    || !nullableNumber(row['contact_limit']) || !nullableNumber(row['user_limit']) || !nullableNumber(row['agent_limit'])
+    || (row['plan_name'] !== null && typeof row['plan_name'] !== 'string')) throw new Error('Uso do plano inválido.');
+  return {
+    ...subscription,
+    plan_name: row['plan_name'] as string | null,
+    period_start: row['period_start'],
+    used_interactions: row['used_interactions'],
+    interaction_limit: row['interaction_limit'] as number | null,
+    remaining_interactions: row['remaining_interactions'] as number | null,
+    contact_limit: row['contact_limit'] as number | null,
+    user_limit: row['user_limit'] as number | null,
+    agent_limit: row['agent_limit'] as number | null,
+  };
+}
+
+export function interactionPercent(used: number, limit: number | null) {
+  if (limit === null || limit <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((used / limit) * 100)));
+}

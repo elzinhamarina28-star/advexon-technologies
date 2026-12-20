@@ -22,7 +22,12 @@ function AppLayout() {
   const profile = useProfile();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const signOut = async () => { await supabase.auth.signOut(); qc.clear(); navigate({ to: '/auth' }); };
+  const signOut = async () => {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: '/auth', replace: true });
+  };
   return <main className="athena-page">
     <header className="athena-top container"><Link to="/"><Brand /></Link><div className="flex flex-wrap items-center gap-2"><InstallApp/><Button variant="ghost" onClick={signOut}><LogOut />Sair</Button></div></header>
     <div className="container app-shell ops-app">

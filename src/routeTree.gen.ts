@@ -17,8 +17,11 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DiagnosticoRouteImport } from './routes/diagnostico'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as PlanosRouteImport } from './routes/planos'
+import { Route as PoliticaDeCancelamentoRouteImport } from './routes/politica-de-cancelamento'
+import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
 import { Route as PreviaRouteImport } from './routes/previa'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TermosDeUsoRouteImport } from './routes/termos-de-uso'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAssinaturaRouteImport } from './routes/_authenticated/app.assinatura'
@@ -74,6 +77,16 @@ const PlanosRoute = PlanosRouteImport.update({
   path: '/planos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PoliticaDeCancelamentoRoute = PoliticaDeCancelamentoRouteImport.update({
+  id: '/politica-de-cancelamento',
+  path: '/politica-de-cancelamento',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticaDePrivacidadeRoute = PoliticaDePrivacidadeRouteImport.update({
+  id: '/politica-de-privacidade',
+  path: '/politica-de-privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PreviaRoute = PreviaRouteImport.update({
   id: '/previa',
   path: '/previa',
@@ -82,6 +95,11 @@ const PreviaRoute = PreviaRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosDeUsoRoute = TermosDeUsoRouteImport.update({
+  id: '/termos-de-uso',
+  path: '/termos-de-uso',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
@@ -176,8 +194,11 @@ export interface FileRoutesByFullPath {
   '/diagnostico': typeof DiagnosticoRoute
   '/painel': typeof PainelRoute
   '/planos': typeof PlanosRoute
+  '/politica-de-cancelamento': typeof PoliticaDeCancelamentoRoute
+  '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/previa': typeof PreviaRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/termos-de-uso': typeof TermosDeUsoRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/app/assinatura': typeof AuthenticatedAppAssinaturaRoute
   '/app/atendimento': typeof AuthenticatedAppAtendimentoRouteWithChildren
@@ -202,8 +223,11 @@ export interface FileRoutesByTo {
   '/diagnostico': typeof DiagnosticoRoute
   '/painel': typeof PainelRoute
   '/planos': typeof PlanosRoute
+  '/politica-de-cancelamento': typeof PoliticaDeCancelamentoRoute
+  '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/previa': typeof PreviaRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/termos-de-uso': typeof TermosDeUsoRoute
   '/app/assinatura': typeof AuthenticatedAppAssinaturaRoute
   '/app/atendimento': typeof AuthenticatedAppAtendimentoRouteWithChildren
   '/app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
@@ -229,8 +253,11 @@ export interface FileRoutesById {
   '/diagnostico': typeof DiagnosticoRoute
   '/painel': typeof PainelRoute
   '/planos': typeof PlanosRoute
+  '/politica-de-cancelamento': typeof PoliticaDeCancelamentoRoute
+  '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/previa': typeof PreviaRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/termos-de-uso': typeof TermosDeUsoRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/app/assinatura': typeof AuthenticatedAppAssinaturaRoute
   '/_authenticated/app/atendimento': typeof AuthenticatedAppAtendimentoRouteWithChildren
@@ -257,8 +284,11 @@ export interface FileRouteTypes {
     | '/diagnostico'
     | '/painel'
     | '/planos'
+    | '/politica-de-cancelamento'
+    | '/politica-de-privacidade'
     | '/previa'
     | '/reset-password'
+    | '/termos-de-uso'
     | '/app'
     | '/app/assinatura'
     | '/app/atendimento'
@@ -283,8 +313,11 @@ export interface FileRouteTypes {
     | '/diagnostico'
     | '/painel'
     | '/planos'
+    | '/politica-de-cancelamento'
+    | '/politica-de-privacidade'
     | '/previa'
     | '/reset-password'
+    | '/termos-de-uso'
     | '/app/assinatura'
     | '/app/atendimento'
     | '/app/configuracoes'
@@ -309,8 +342,11 @@ export interface FileRouteTypes {
     | '/diagnostico'
     | '/painel'
     | '/planos'
+    | '/politica-de-cancelamento'
+    | '/politica-de-privacidade'
     | '/previa'
     | '/reset-password'
+    | '/termos-de-uso'
     | '/_authenticated/app'
     | '/_authenticated/app/assinatura'
     | '/_authenticated/app/atendimento'
@@ -337,8 +373,11 @@ export interface RootRouteChildren {
   DiagnosticoRoute: typeof DiagnosticoRoute
   PainelRoute: typeof PainelRoute
   PlanosRoute: typeof PlanosRoute
+  PoliticaDeCancelamentoRoute: typeof PoliticaDeCancelamentoRoute
+  PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
   PreviaRoute: typeof PreviaRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TermosDeUsoRoute: typeof TermosDeUsoRoute
   ApiWebhooksKiwifyRoute: typeof ApiWebhooksKiwifyRoute
   ApiPublicWebhooksKiwifyRoute: typeof ApiPublicWebhooksKiwifyRoute
   ApiPublicWebhooksWhatsappRoute: typeof ApiPublicWebhooksWhatsappRoute
@@ -402,6 +441,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/politica-de-cancelamento': {
+      id: '/politica-de-cancelamento'
+      path: '/politica-de-cancelamento'
+      fullPath: '/politica-de-cancelamento'
+      preLoaderRoute: typeof PoliticaDeCancelamentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politica-de-privacidade': {
+      id: '/politica-de-privacidade'
+      path: '/politica-de-privacidade'
+      fullPath: '/politica-de-privacidade'
+      preLoaderRoute: typeof PoliticaDePrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/previa': {
       id: '/previa'
       path: '/previa'
@@ -414,6 +467,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos-de-uso': {
+      id: '/termos-de-uso'
+      path: '/termos-de-uso'
+      fullPath: '/termos-de-uso'
+      preLoaderRoute: typeof TermosDeUsoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app': {
@@ -589,8 +649,11 @@ const rootRouteChildren: RootRouteChildren = {
   DiagnosticoRoute: DiagnosticoRoute,
   PainelRoute: PainelRoute,
   PlanosRoute: PlanosRoute,
+  PoliticaDeCancelamentoRoute: PoliticaDeCancelamentoRoute,
+  PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
   PreviaRoute: PreviaRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TermosDeUsoRoute: TermosDeUsoRoute,
   ApiWebhooksKiwifyRoute: ApiWebhooksKiwifyRoute,
   ApiPublicWebhooksKiwifyRoute: ApiPublicWebhooksKiwifyRoute,
   ApiPublicWebhooksWhatsappRoute: ApiPublicWebhooksWhatsappRoute,

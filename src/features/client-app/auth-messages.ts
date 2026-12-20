@@ -42,10 +42,11 @@ export function authErrorMessage(error: unknown): string {
   return messages[authErrorKind(error)];
 }
 
-type AuthFields = { name?: string; email?: string; password?: string; confirm?: string; minLength?: number };
+type AuthFields = { name?: string; email?: string; password?: string; confirm?: string; current_password?: string; minLength?: number };
 export function validateAuthFields(fields: AuthFields): { field: string; message: string } | null {
   if (fields.name !== undefined && !fields.name.trim()) return { field: 'name', message: 'Informe seu nome.' };
   if (fields.email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim())) return { field: 'email', message: 'Informe um e-mail válido.' };
+  if (fields.current_password !== undefined && !fields.current_password) return { field: 'current_password', message: 'Informe sua senha atual.' };
   if (fields.password !== undefined && fields.password.length < (fields.minLength ?? 6)) return { field: 'password', message: `A senha deve ter pelo menos ${fields.minLength ?? 6} caracteres.` };
   if (fields.confirm !== undefined && fields.confirm !== fields.password) return { field: 'confirm', message: 'As senhas não coincidem.' };
   return null;
@@ -57,7 +58,7 @@ export function validateAuthForm(form: HTMLFormElement, feedbackId: string): str
   for (const input of inputs) { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
   const values: AuthFields = {};
   for (const input of inputs) {
-    if (input.name === 'name' || input.name === 'email' || input.name === 'password' || input.name === 'confirm') values[input.name] = input.value;
+    if (input.name === 'name' || input.name === 'email' || input.name === 'password' || input.name === 'confirm' || input.name === 'current_password') values[input.name] = input.value;
     if (input.name === 'password' && input.minLength > 0) values.minLength = input.minLength;
   }
   const invalid = validateAuthFields(values);

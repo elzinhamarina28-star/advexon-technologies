@@ -1,0 +1,1 @@
+CREATE INDEX subscriptions_plan_id_idx ON public.subscriptions (plan_id);

@@ -25,7 +25,8 @@ function Page() {
     const validation = validateAuthForm(form, 'password-feedback');
     if (validation) { setPwMsg(validation); return; }
     try {
-      const { error } = await supabase.auth.updateUser({ password: String(new FormData(form).get('password')) });
+      const fields = new FormData(form);
+      const { error } = await supabase.auth.updateUser({ password: String(fields.get('password')), current_password: String(fields.get('current_password')) });
       if (error) throw error;
       setPwMsg('Senha alterada.'); form.reset();
     } catch (error) { setPwMsg(authErrorMessage(error)); }
@@ -46,7 +47,7 @@ function Page() {
       </form>
       <div className="cd-card">
         <h2>Segurança e sessão</h2>
-        <form className="app-form" noValidate onSubmit={changePw}><label>Nova senha<input name="password" type="password" minLength={6} autoComplete="new-password" required /></label><Button variant="nexa" type="submit">Alterar senha</Button>{pwMsg && <p id="password-feedback" className="cd-small" role="status">{pwMsg}</p>}</form>
+        <form className="app-form" noValidate onSubmit={changePw}><label>Senha atual<input name="current_password" type="password" autoComplete="current-password" required /></label><label>Nova senha<input name="password" type="password" minLength={6} autoComplete="new-password" required /></label><Button variant="nexa" type="submit">Alterar senha</Button>{pwMsg && <p id="password-feedback" className="cd-small" role="status">{pwMsg}</p>}</form>
         <Button variant="ghost" className="app-gap" onClick={signOutAll}>Sair de todos os dispositivos</Button>
       </div>
     </div>

@@ -1,3 +1,18 @@
+## Fase 1 — conta, dados reais, planos e documentos
+- [ ] Confirmar cadastro, login, logout e recuperação com o provedor ativo; fluxo real de e-mail depende de conta e caixa de entrada autorizadas.
+- [ ] Painel autenticado com conversas, oportunidades, follow-ups e tarefas reais; demonstrações continuam somente nas páginas públicas.
+- [ ] Catálogo de limites START/GROWTH/PRO no banco, plano inicial sem assinatura ativa e contador mensal de interações.
+- [ ] Termos de Uso, Política de Privacidade e Política de Cancelamento com links no rodapé, sem alterar o tema.
+- [ ] Testes, compilação e verificação das páginas públicas; sem publicação.
+
+## Próximas fases do plano aprovado
+1. Cotas por empresa e pagamentos Kiwify validados.
+2. Caixa de entrada e simulador de WhatsApp.
+3. Atendente Gemini com cotas e idempotência.
+4. Webhook oficial preparado e desligado até configuração.
+5. Embedded Signup/WhatsApp Cloud API, condicionados à configuração e aprovação da Meta.
+6. Piloto, acompanhamento de custos e extras opcionais.
+
 - [ ] Multiempresa + atendente WhatsApp (plano aprovado 24/10): migração 0007 e regras base já existem em main; branch feat/whatsapp-foundation adiciona a caixa de entrada e configurações simuladas, webhook GET/POST com validação de assinatura e testes unitários de segurança. Ainda requer build, testes integrados e revisão do PR. A separação de cotas por empresa permanece pendente até membros/assinaturas serem migrados com testes. A resposta IA pelo webhook oficial, Embedded Signup e envio Graph API permanecem por implementar e dependem também da configuração/aprovação Meta.
 - [x] Owner decisions applied: START basic AI (ATHENA, 100/mês, server-side), "Em breve" on unimplemented GROWTH/PRO items, canceled keeps access until paid period end, stale AI reservations expire after 2 min, reset form only via recovery link. 97 local tests passed in the previously recorded run; new WhatsApp tests have not yet been run in this environment.
 - [ ] Kiwify date/payload format and cancellation flow (blocked: no real payload, token or product IDs).
