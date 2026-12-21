@@ -15,8 +15,8 @@ const faqs=[
  {q:'Preciso entender de IA para usar a ADVEXON?',a:'Não. A ADVEXON transforma IA em ferramentas práticas. Você não precisa dominar tecnologia para começar.'},
  {q:'A ADVEXON substitui minha equipe?',a:'Não. A proposta é trabalhar junto com sua equipe, reduzindo tarefas repetitivas e aumentando a capacidade da operação.'},
  {q:'A ADVEXON funciona para empresas pequenas?',a:'Sim. A plataforma foi pensada para permitir que empresas com diferentes níveis de estrutura comecem pelo que realmente precisam.'},
- {q:'Como funciona a cobrança?',a:'A cobrança recorrente será realizada pelo checkout oficial configurado para a ADVEXON. As condições finais serão apresentadas antes da confirmação.'},
- {q:'Posso cancelar minha assinatura?',a:'Os detalhes e condições de cancelamento serão apresentados no checkout e na política comercial da ADVEXON antes da contratação.'},
+ {q:'Como funciona a cobrança?',a:'A assinatura é mensal e paga no checkout oficial da Kiwify, aberto pelo botão do plano escolhido. Use no checkout o mesmo e-mail da sua conta ADVEXON: o plano é ativado depois da confirmação do pagamento, não no clique.'},
+ {q:'Posso cancelar minha assinatura?',a:'Pode. O cancelamento impede novas renovações e o acesso continua até o fim do período já pago. O passo a passo está na Política de Cancelamento.'},
 ];
 function HeroVideoBackground() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
